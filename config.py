@@ -9,10 +9,12 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
 class Config:
-    SECRET_KEY = os.getenv(
-        "SECRET_KEY",
-        "development-secret-key-change-later"
-    )
+    SECRET_KEY = os.getenv("SECRET_KEY")
+    if not SECRET_KEY:
+        # Never ship a known secret; generate a per-process one so a
+        # missing env var cannot silently use a public default.
+        import secrets
+        SECRET_KEY = secrets.token_hex(32)
 
     SQLALCHEMY_DATABASE_URI = (
         "sqlite:///" +

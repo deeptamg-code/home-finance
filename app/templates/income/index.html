@@ -1,114 +1,281 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Income Management | Home Finance</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <meta name="description" content="Track and manage your income with KD Home Finance.">
+    <title>Income Management | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
 </head>
+<body class="app-shell is-authenticated page-income-index">
+    {% include "partials/sidebar.html" %}
 
-<body class="page-income-index">
-
-    <nav class="navbar">
-        <a href="{{ url_for('main.dashboard') }}">
-            <img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance</strong>
-        </a>
-    </nav>
-
-    <main class="container">
-
-        <div class="header">
-            <div>
-                <h1>Income Management</h1>
-                <p>View and manage your income records.</p>
+    <main class="app-content finance-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span>
+                <span aria-hidden="true">/</span>
+                <strong>Income</strong>
             </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
 
-            <a href="{{ url_for('income.add') }}" class="button">
-                + Add Income
-            </a>
-        </div>
-
-        <div class="section">
-
-            <h2>Income History</h2>
+        <div class="finance-content">
+            <section class="finance-heading" aria-labelledby="finance-title">
+                <div class="finance-heading-copy">
+                    <span class="finance-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><path d="M5 25h23v2H3V5h2v20Zm4-3 6-7 5 4 8-11 2 1-9 13-5-4-5 6-2-2Zm13-14h7v7h-2V11l-7 9-5-4-5 6-2-2 7-8 5 4 6-7h-4V8Z"/></svg>
+                    </span>
+                    <div>
+                        <p class="finance-eyebrow">TRACK AND GROW YOUR EARNINGS</p>
+                        <h1 id="finance-title">Income Management</h1>
+                        <p class="finance-subtitle">A clear view of what you earn and where it comes from.</p>
+                    </div>
+                </div>
+                <a class="finance-primary-button" href="{{ url_for('income.add') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-4H7v-2h4V7h2v4h4v2h-4v4Z"/></svg>
+                    Add Income
+                </a>
+            </section>
 
             {% with messages = get_flashed_messages(with_categories=true) %}
-                {% for category, message in messages %}
-                    <div class="message {{ category }}">{{ message }}</div>
-                {% endfor %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
             {% endwith %}
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Title</th>
-                        <th>Category</th>
-                        <th>Amount</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+            <section class="finance-stat-grid" aria-label="Income summary">
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 17h-2v-1.1c-1.7-.3-2.8-1.4-2.9-3.1h2c.1.9.7 1.4 1.8 1.4 1 0 1.6-.4 1.6-1.1s-.5-1-2-1.4c-2-.5-3.1-1.2-3.1-2.9 0-1.4 1-2.5 2.6-2.8V7h2v1.1c1.5.3 2.4 1.3 2.5 2.8h-2c-.1-.8-.6-1.2-1.5-1.2s-1.5.4-1.5 1 .5.9 1.9 1.3c2 .5 3.2 1.3 3.2 3 0 1.5-1 2.6-2.6 2.9V19Z"/></svg>
+                    </span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">This Month</span>
+                        <strong>¥{{ "{:,.0f}".format(this_month_total) }}</strong>
+                        {% if month_change is not none %}
+                            <small class="{{ 'finance-positive' if month_change >= 0 else 'finance-negative' }}">
+                                {{ "+" if month_change >= 0 else "" }}{{ "{:.1f}".format(month_change) }}% vs last month
+                            </small>
+                        {% elif this_month_total %}
+                            <small class="finance-stat-muted">Income recorded this month</small>
+                        {% else %}
+                            <small class="finance-stat-muted">No income recorded yet</small>
+                        {% endif %}
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3V2Zm13 8H4v10h16V10ZM4 6v2h16V6H4Zm3 6h3v3H7v-3Z"/></svg>
+                    </span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Last Month</span>
+                        <strong>¥{{ "{:,.0f}".format(last_month_total) }}</strong>
+                        <small class="finance-stat-muted">Previous calendar month</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M3 19h4V9H3v10Zm7 0h4V5h-4v14Zm7 0h4V2h-4v17ZM2 21h20v1H2v-1Z"/></svg>
+                    </span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Year to Date</span>
+                        <strong>¥{{ "{:,.0f}".format(year_to_date_total) }}</strong>
+                        <small class="finance-stat-muted">Since January 1, {{ today.year }}</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m12 2 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 8.6l6.3-.9L12 2Zm0 3.8L10.3 9l-3.5.5 2.5 2.4-.6 3.5 3.3-1.7 3.3 1.7-.6-3.5 2.5-2.4-3.5-.5L12 5.8Z"/></svg>
+                    </span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Monthly Average</span>
+                        <strong>¥{{ "{:,.0f}".format(average_monthly) }}</strong>
+                        <small class="finance-stat-muted">Average across {{ today.month }} month{{ "" if today.month == 1 else "s" }} this year</small>
+                    </div>
+                </article>
+            </section>
 
-                <tbody>
-                    {% for income in incomes %}
-                    <tr>
-                        <td>{{ income.income_date.strftime('%Y-%m-%d') }}</td>
+            <section class="finance-insights" aria-label="Income analysis">
+                <article class="finance-panel finance-trend-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-panel-kicker">YOUR EARNINGS</p>
+                            <h2>Income Trend</h2>
+                        </div>
+                        <span class="finance-period-pill">Last 12 months</span>
+                    </div>
+                    <div class="finance-chart-wrap">
+                        <svg class="finance-trend-chart" viewBox="0 0 800 220" role="img" aria-labelledby="finance-chart-title finance-chart-desc">
+                            <title id="finance-chart-title">Monthly income trend</title>
+                            <desc id="finance-chart-desc">Income recorded each month over the past twelve months.</desc>
+                            <defs>
+                                <linearGradient id="finance-area-fill" x1="0" x2="0" y1="0" y2="1">
+                                    <stop offset="0%" stop-color="#f0bd58" stop-opacity=".38"/>
+                                    <stop offset="100%" stop-color="#f0bd58" stop-opacity=".015"/>
+                                </linearGradient>
+                            </defs>
+                            <line class="finance-chart-gridline" x1="42" y1="18" x2="784" y2="18"/>
+                            <line class="finance-chart-gridline" x1="42" y1="71" x2="784" y2="71"/>
+                            <line class="finance-chart-gridline" x1="42" y1="124" x2="784" y2="124"/>
+                            <line class="finance-chart-gridline" x1="42" y1="178" x2="784" y2="178"/>
+                            <path class="finance-chart-area" d="{{ trend_area }}"/>
+                            <polyline class="finance-chart-line" points="{{ trend_line }}"/>
+                            {% for point in trend %}
+                                <circle class="finance-chart-point" cx="{{ point.x }}" cy="{{ point.y }}" r="3.5">
+                                    <title>{{ point.label }}: ¥{{ "{:,.0f}".format(point.amount) }}</title>
+                                </circle>
+                                <text class="finance-chart-month" x="{{ point.x }}" y="205" text-anchor="middle">{{ point.label }}</text>
+                            {% endfor %}
+                        </svg>
+                    </div>
+                </article>
 
-                        <td>{{ income.title }}</td>
-
-                        <td>
-                            {{ income.category.name if income.category else '-' }}
-                        </td>
-
-                        <td class="amount">
-                            ¥{{ "{:,.0f}".format(income.amount) }}
-                        </td>
-
-                        <td>
-                            <div class="actions">
-
-                                <a
-                                    href="{{ url_for('income.edit', income_id=income.id) }}"
-                                    class="edit-button"
-                                >
-                                    Edit
-                                </a>
-
-                                <form
-                                    method="POST"
-                                    action="{{ url_for('income.delete', income_id=income.id) }}"
-                                    class="delete-form"
-                                    onsubmit="return confirm('Are you sure you want to delete this income record?');"
-                                >
-                                    <input
-                                        type="hidden"
-                                        name="csrf_token"
-                                        value="{{ csrf_token() }}"
-                                    >
-
-                                    <button type="submit" class="delete-button">
-                                        Delete
-                                    </button>
-                                </form>
-
+                <article class="finance-panel finance-source-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-panel-kicker">THIS MONTH</p>
+                            <h2>Income by Category</h2>
+                        </div>
+                    </div>
+                    {% if category_breakdown %}
+                        <div class="finance-source-content">
+                            <div class="finance-donut" style="--finance-donut: {{ category_gradient }};">
+                                <div class="finance-donut-center">
+                                    <strong>¥{{ "{:,.0f}".format(this_month_total) }}</strong>
+                                    <span>This month</span>
+                                </div>
                             </div>
-                        </td>
-                    </tr>
-
+                            <ul class="finance-source-list">
+                                {% for item in category_breakdown %}
+                                    <li>
+                                        <span class="finance-source-name">
+                                            <i style="--source-color: {{ item.color }}"></i>
+                                            <span>{{ item.name }}</span>
+                                        </span>
+                                        <span class="finance-source-percent">{{ "{:.1f}".format(item.percentage) }}%</span>
+                                        <strong>¥{{ "{:,.0f}".format(item.amount) }}</strong>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
                     {% else %}
-                    <tr>
-                        <td colspan="5" class="empty">
-                            No income records found.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                        <div class="finance-chart-empty">
+                            <span class="finance-empty-symbol" aria-hidden="true">◌</span>
+                            <p>No income by category yet.</p>
+                            <span>Add income to see this month's breakdown.</span>
+                        </div>
+                    {% endif %}
+                </article>
+            </section>
 
+            <section class="finance-panel finance-history-panel" aria-labelledby="finance-history-title">
+                <div class="finance-history-heading">
+                    <div>
+                        <p class="finance-panel-kicker">YOUR RECORDS</p>
+                        <h2 id="finance-history-title">Income History</h2>
+                    </div>
+                    <div class="finance-table-tools">
+                        <label class="finance-search">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 1 0 4.7 13.35l4.22 4.23 1.42-1.42-4.23-4.22A7.5 7.5 0 0 0 10.5 3Zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Z"/></svg>
+                            <span class="visually-hidden">Search income</span>
+                            <input id="finance-search" type="search" placeholder="Search income..." autocomplete="off">
+                        </label>
+                        <label class="finance-filter">
+                            <span class="visually-hidden">Filter by category</span>
+                            <select id="finance-category-filter">
+                                <option value="">All categories</option>
+                                {% for category in category_names %}
+                                    <option value="{{ category }}">{{ category }}</option>
+                                {% endfor %}
+                                {% if incomes|selectattr("category", "none")|list %}
+                                    <option value="Uncategorized">Uncategorized</option>
+                                {% endif %}
+                            </select>
+                        </label>
+                        <a class="finance-export-button" id="finance-export"
+                           href="{{ url_for('income.export_csv') }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5v2ZM11 3h2v9l3-3 1.4 1.4L12 16l-5.4-5.6L8 9l3 3V3Z"/></svg>
+                            Export
+                        </a>
+                    </div>
+                </div>
+
+                <div class="finance-table-scroll">
+                    <table class="finance-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Description</th>
+                                <th scope="col" class="finance-align-right">Amount</th>
+                                <th scope="col" class="finance-align-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="finance-table-body">
+                            {% for income in incomes %}
+                                <tr data-category="{{ income.category.name if income.category else '' }}"
+                                    data-search="{{ (income.title ~ ' ' ~ (income.category.name if income.category else '') ~ ' ' ~ (income.note or ''))|lower }}">
+                                    <td class="finance-date-cell">{{ income.income_date.strftime('%b %d, %Y') }}</td>
+                                    <td>
+                                        <span class="finance-category-cell">
+                                            <i aria-hidden="true"></i>
+                                            {{ income.category.name if income.category else 'Uncategorized' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="finance-description">{{ income.title }}</span>
+                                        {% if income.note %}<small class="finance-note">{{ income.note }}</small>{% endif %}
+                                    </td>
+                                    <td class="finance-amount-cell finance-align-right">+¥{{ "{:,.0f}".format(income.amount) }}</td>
+                                    <td class="finance-actions-cell finance-align-right">
+                                        <a class="finance-row-action" href="{{ url_for('income.edit', income_id=income.id) }}">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17.25 11.06-11.06 3.75 3.75L6.75 21H3v-3.75ZM20.71 7.04a1 1 0 0 0 0-1.42l-2.34-2.33a1 1 0 0 0-1.41 0L15.13 5.1l3.75 3.75 1.83-1.81Z"/></svg>
+                                            Edit
+                                        </a>
+                                        <form method="POST" action="{{ url_for('income.delete', income_id=income.id) }}"
+                                              onsubmit="return confirm('Delete this income record? This cannot be undone.');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button class="finance-row-action finance-delete-action" type="submit">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12ZM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4Z"/></svg>
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr class="finance-empty-row">
+                                    <td colspan="5">
+                                        <span class="finance-empty-symbol" aria-hidden="true">◌</span>
+                                        <strong>No income records yet</strong>
+                                        <span>Your income entries will appear here once added.</span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="finance-no-results" id="finance-no-results" hidden>
+                                <td colspan="5">No income matches your search.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                {% if incomes %}
+                    <div class="finance-history-footer">
+                        <span id="finance-row-count">{{ incomes|length }} income record{{ "" if incomes|length == 1 else "s" }}</span>
+                        <a href="{{ url_for('income.add') }}">Add another income <span aria-hidden="true">→</span></a>
+                    </div>
+                {% endif %}
+            </section>
         </div>
-
     </main>
 
+    <script src="{{ url_for('static', filename='finance.js', v='finance-v2') }}" defer></script>
 </body>
 </html>

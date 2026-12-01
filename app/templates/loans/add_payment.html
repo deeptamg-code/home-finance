@@ -1,106 +1,135 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add Loan Payment</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <title>Record Loan Payment | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
 </head>
+<body class="app-shell is-authenticated page-loan-payment-entry">
+    {% include "partials/sidebar.html" %}
 
-<body class="page-loans-add-payment">
-
-<nav>
-    <a href="{{ url_for('main.dashboard') }}"><img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance</a>
-</nav>
-
-<div class="container">
-
-    <h2>Add Loan Payment</h2>
-
-    <div class="info">
-        <strong>Counterparty:</strong> {{ loan.counterparty }}<br>
-        <strong>Loan Type:</strong> {{ loan.loan_type|title }}<br>
-        <strong>Direction:</strong> {{ loan.direction|title }}<br>
-        <strong>Principal:</strong> ¥{{ "{:,.0f}".format(loan.principal_amount) }}
-    </div>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <div class="flash">{{ message }}</div>
-        {% endfor %}
-    {% endwith %}
-
-    <form method="POST">
-
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        {% if loan.repayment_method == "four_installments" %}
-
-            <label for="installment_id">Select Installment</label>
-
-            <select name="installment_id" id="installment_id" required>
-                <option value="">-- Select Installment --</option>
-
-                {% for option in installment_options %}
-                <option value="{{ option.installment.id }}">
-                    Installment {{ option.installment.installment_number }}
-                    — Remaining ¥{{ "{:,.0f}".format(option.remaining_total) }}
-                </option>
-                {% endfor %}
-            </select>
-
-            {% if not installment_options %}
-                <p>All installments have been paid.</p>
-            {% endif %}
-
-        {% else %}
-
-            <div class="info">
-                This is a flexible personal loan. The system will calculate
-                completed monthly interest periods and allocate your payment
-                to interest first, then principal.
+    <main class="app-content finance-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span><span aria-hidden="true">/</span>
+                <a href="{{ url_for('loans.index') }}">Loans</a><span aria-hidden="true">/</span>
+                <a href="{{ url_for('loans.details', loan_id=loan.id) }}">{{ loan.counterparty }}</a><span aria-hidden="true">/</span>
+                <strong>Payment entry</strong>
             </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
 
-        {% endif %}
+        <div class="finance-content loan-content">
+            <section class="finance-heading loan-payment-heading" aria-labelledby="payment-title">
+                <div class="finance-heading-copy">
+                    <span class="finance-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><path d="M16 2a14 14 0 1 0 0 28 14 14 0 0 0 0-28Zm1.5 22h-3v-1.6c-2.5-.4-4.1-2-4.3-4.4h3c.2 1.2 1 2 2.7 2 1.4 0 2.2-.6 2.2-1.5 0-1-.7-1.4-2.8-2-2.8-.7-4.4-1.7-4.4-4.1 0-2 1.4-3.5 3.6-3.9V7h3v1.5c2.1.4 3.4 1.8 3.5 4h-3c-.1-1.1-.9-1.7-2.2-1.7s-2.1.6-2.1 1.5.7 1.3 2.7 1.9c2.9.8 4.5 1.9 4.5 4.3 0 2.1-1.4 3.7-3.7 4.1V24Z"/></svg>
+                    </span>
+                    <div>
+                        <p class="finance-eyebrow">PAYMENT ENTRY · LOAN #{{ loan.id }}</p>
+                        <h1 id="payment-title">Record a Payment</h1>
+                        <p class="finance-subtitle">{{ loan.counterparty }} · {{ loan.loan_type|title }} {{ loan.direction|title|lower }} loan</p>
+                    </div>
+                </div>
+                <a class="finance-secondary-button" href="{{ url_for('loans.payments', loan_id=loan.id) }}">← Back to history</a>
+            </section>
 
-        <label for="amount">Payment Amount (JPY)</label>
-        <input
-            type="number"
-            name="amount"
-            id="amount"
-            min="0.01"
-            step="0.01"
-            placeholder="Enter payment amount"
-            required
-        >
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
 
-        <label for="payment_date">Payment Date</label>
-        <input
-            type="date"
-            name="payment_date"
-            id="payment_date"
-            value="{{ today.isoformat() }}"
-            required
-        >
+            <section class="loan-payment-entry-layout">
+                <aside class="finance-panel loan-payment-summary">
+                    <p class="finance-panel-kicker">LOAN AT A GLANCE</p>
+                    <h2>{{ loan.counterparty }}</h2>
+                    <span class="loan-type-pill loan-type-{{ loan.loan_type }}">{{ loan.loan_type|title }}</span>
+                    <dl class="loan-entry-summary-list">
+                        <div><dt>Original principal</dt><dd>¥{{ "{:,.0f}".format(loan.principal_amount) }}</dd></div>
+                        <div><dt>Interest rate</dt><dd>{{ loan.monthly_interest_rate }}% / month</dd></div>
+                        <div><dt>Repayment method</dt><dd>{{ "Flexible" if loan.repayment_method == "flexible" else "Four installments" }}</dd></div>
+                        <div><dt>Loan direction</dt><dd>{{ loan.direction|title }}</dd></div>
+                    </dl>
+                    <div class="loan-payment-summary-art" aria-hidden="true">
+                        <span class="loan-form-orbit loan-form-orbit-one"></span>
+                        <span>¥</span>
+                    </div>
+                    <a class="loan-summary-history-link" href="{{ url_for('loans.details', loan_id=loan.id) }}">View loan details <span aria-hidden="true">→</span></a>
+                </aside>
 
-        <label for="note">Note (Optional)</label>
-        <textarea
-            name="note"
-            id="note"
-            placeholder="Payment details..."
-        ></textarea>
+                <section class="finance-panel loan-payment-form-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-panel-kicker">PAYMENT INFORMATION</p>
+                            <h2>Enter payment details</h2>
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ url_for('loans.add_payment', loan_id=loan.id) }}" class="finance-form loan-entry-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <button type="submit">Save Payment</button>
+                        {% if loan.repayment_method == "four_installments" %}
+                            <div class="finance-field loan-entry-full">
+                                <label for="installment_id">Select installment <span>*</span></label>
+                                <select name="installment_id" id="installment_id" required {% if not installment_options %}disabled{% endif %}>
+                                    <option value="">Choose an unpaid installment</option>
+                                    {% for option in installment_options %}
+                                        <option value="{{ option.installment.id }}" data-remaining="{{ option.remaining_total }}">
+                                            Installment {{ option.installment.installment_number }} · Due {{ option.installment.due_date.strftime('%d %b %Y') }} · ¥{{ "{:,.0f}".format(option.remaining_total) }} remaining
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                {% if installment_options %}
+                                    <small id="installment-remaining">Choose an installment to see its remaining amount.</small>
+                                {% else %}
+                                    <small>There are no unpaid installments available for this loan.</small>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <div class="loan-payment-rule loan-entry-full">
+                                <span aria-hidden="true">◇</span>
+                                <p><strong>Flexible repayment</strong><br>Accrued monthly interest is paid first, followed by principal. The payment amount cannot exceed the remaining loan balance.</p>
+                            </div>
+                        {% endif %}
 
-    </form>
+                        <div class="finance-field">
+                            <label for="amount">Payment amount (JPY) <span>*</span></label>
+                            <div class="loan-input-with-prefix"><span>¥</span>
+                                <input type="number" name="amount" id="amount" min="0.01" step="0.01" placeholder="0.00" required>
+                            </div>
+                            <small>Payment allocation is calculated by the loan rules.</small>
+                        </div>
+                        <div class="finance-field">
+                            <label for="payment_date">Payment date <span>*</span></label>
+                            <input type="date" name="payment_date" id="payment_date" value="{{ today.isoformat() }}" required>
+                        </div>
+                        <div class="finance-field loan-entry-full">
+                            <label for="note">Note <small>(optional)</small></label>
+                            <textarea name="note" id="note" rows="3" maxlength="2000" placeholder="Add a note about this payment..."></textarea>
+                        </div>
 
-    <a class="back"
-       href="{{ url_for('loans.payments', loan_id=loan.id) }}">
-        ← Back to Payment History
-    </a>
-
-</div>
-
+                        <div class="finance-form-actions loan-entry-full">
+                            <a class="finance-secondary-button" href="{{ url_for('loans.payments', loan_id=loan.id) }}">Cancel</a>
+                            <button class="finance-primary-button" type="submit" {% if loan.repayment_method == "four_installments" and not installment_options %}disabled{% endif %}>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z"/></svg>
+                                Save Payment
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </section>
+        </div>
+    </main>
+    <script src="{{ url_for('static', filename='loans.js', v='loans-v3') }}" defer></script>
 </body>
 </html>

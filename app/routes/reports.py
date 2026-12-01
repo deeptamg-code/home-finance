@@ -4,7 +4,7 @@ from flask import send_file
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.enums import TA_CENTER
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.platypus import (
@@ -20,9 +20,9 @@ from xml.sax.saxutils import escape
 
 
 import csv
-from io import StringIO, BytesIO
-from flask import send_file
+from io import StringIO
 
+import calendar
 from datetime import date, datetime
 from decimal import Decimal
 from collections import defaultdict
@@ -30,7 +30,10 @@ from collections import defaultdict
 from flask import render_template, request
 from flask_login import login_required, current_user
 
-from app.extensions import db
+from app.financial_summary import (
+    get_current_financial_summary,
+    get_period_summary,
+)
 from app.routes import reports_bp
 from app.models import (
     Income,
@@ -72,6 +75,46 @@ def format_month_range(selected_month):
         )
 
     return month_start, next_month
+
+
+def shift_month(month, offset):
+    month_index = month.year * 12 + month.month - 1 + offset
+    year, month_offset = divmod(month_index, 12)
+    return date(year, month_offset + 1, 1)
+
+
+def get_percent_change(current, previous, lower_is_better=False):
+    if previous == ZERO:
+        if current == ZERO:
+            return {
+                "value": None,
+                "label": "No change",
+                "tone": "neutral",
+                "direction": "flat",
+            }
+        is_positive = current > ZERO and not lower_is_better
+        return {
+            "value": None,
+            "label": "New activity",
+            "tone": "positive" if is_positive else "negative",
+            "direction": "up" if current > ZERO else "down",
+        }
+
+    change = (current - previous) / abs(previous) * Decimal("100")
+    direction = "up" if change > ZERO else "down" if change < ZERO else "flat"
+    if direction == "flat":
+        tone = "neutral"
+    elif lower_is_better:
+        tone = "positive" if direction == "down" else "negative"
+    else:
+        tone = "positive" if direction == "up" else "negative"
+
+    return {
+        "value": abs(change),
+        "label": f"{'+' if change > ZERO else ''}{change:.1f}%",
+        "tone": tone,
+        "direction": direction,
+    }
 
 
 @reports_bp.route("/")
@@ -257,10 +300,239 @@ def index():
 
     net_cash_movement = total_cash_in - total_cash_out
 
+    savings_increase = savings_deposits - savings_withdrawals
+    previous_month = shift_month(selected_month, -1)
+    previous_start, previous_end = format_month_range(previous_month)
+    previous_summary = get_period_summary(
+        current_user.id,
+        previous_start,
+        previous_end
+    )
+    changes = {
+        "income": get_percent_change(
+            total_income,
+            previous_summary["total_income"]
+        ),
+        "expenses": get_percent_change(
+            total_expenses,
+            previous_summary["total_expenses"],
+            lower_is_better=True
+        ),
+        "savings": get_percent_change(
+            savings_increase,
+            previous_summary["savings_increase"]
+        ),
+        "cashflow": get_percent_change(
+            net_cash_movement,
+            previous_summary["net_cash_movement"]
+        ),
+    }
+
+    chart_start = shift_month(selected_month, -5)
+    chart_incomes = Income.query.filter(
+        Income.user_id == current_user.id,
+        Income.income_date >= chart_start,
+        Income.income_date < next_month
+    ).all()
+    chart_expenses = Expense.query.filter(
+        Expense.user_id == current_user.id,
+        Expense.expense_date >= chart_start,
+        Expense.expense_date < next_month
+    ).all()
+    chart_savings_transactions = SavingsTransaction.query.filter(
+        SavingsTransaction.user_id == current_user.id,
+        SavingsTransaction.transaction_date >= chart_start,
+        SavingsTransaction.transaction_date < next_month
+    ).all()
+    chart_month_totals = defaultdict(
+        lambda: {
+            "income": ZERO,
+            "expenses": ZERO,
+            "savings_deposits": ZERO,
+            "savings_withdrawals": ZERO,
+        }
+    )
+    for income in chart_incomes:
+        chart_month_totals[(income.income_date.year, income.income_date.month)][
+            "income"
+        ] += income.amount
+    for expense in chart_expenses:
+        chart_month_totals[(expense.expense_date.year, expense.expense_date.month)][
+            "expenses"
+        ] += expense.amount
+    for transaction in chart_savings_transactions:
+        key = (
+            transaction.transaction_date.year,
+            transaction.transaction_date.month
+        )
+        field = (
+            "savings_deposits"
+            if transaction.transaction_type == "deposit"
+            else "savings_withdrawals"
+        )
+        chart_month_totals[key][field] += transaction.amount
+
+    monthly_overview = []
+    for months_ago in reversed(range(6)):
+        month = shift_month(selected_month, -months_ago)
+        values = chart_month_totals[(month.year, month.month)]
+        monthly_overview.append({
+            "label": calendar.month_abbr[month.month],
+            "year": month.year,
+            "income": values["income"],
+            "expenses": values["expenses"],
+            "savings": values["savings_deposits"] - values["savings_withdrawals"],
+        })
+
+    chart_values = [
+        value
+        for item in monthly_overview
+        for value in (item["income"], item["expenses"], item["savings"])
+    ]
+    chart_minimum = min([ZERO] + chart_values)
+    chart_maximum = max([Decimal("1")] + chart_values)
+    chart_span = chart_maximum - chart_minimum or Decimal("1")
+    chart_top = 18
+    chart_bottom = 150
+    chart_left = 72
+    chart_right = 782
+    chart_zero_y = chart_bottom - (
+        float((ZERO - chart_minimum) / chart_span)
+        * (chart_bottom - chart_top)
+    )
+    for index, item in enumerate(monthly_overview):
+        item["x"] = round(
+            chart_left
+            + (chart_right - chart_left) * index / (len(monthly_overview) - 1),
+            2
+        )
+        for series in ("income", "expenses", "savings"):
+            item[f"{series}_y"] = round(
+                chart_bottom
+                - (
+                    float((item[series] - chart_minimum) / chart_span)
+                    * (chart_bottom - chart_top)
+                ),
+                2
+            )
+
+    chart_lines = {}
+    chart_areas = {}
+    for series in ("income", "expenses", "savings"):
+        points = " ".join(
+            f'{item["x"]},{item[f"{series}_y"]}'
+            for item in monthly_overview
+        )
+        chart_lines[series] = points
+        chart_areas[series] = (
+            f'M {monthly_overview[0]["x"]},{chart_zero_y} '
+            f'L {points.replace(" ", " L ")} '
+            f'L {monthly_overview[-1]["x"]},{chart_zero_y} Z'
+        )
+
+    chart_axis = []
+    for index in range(4):
+        fraction = Decimal(index) / Decimal("3")
+        chart_axis.append({
+            "y": round(chart_top + (chart_bottom - chart_top) * index / 3, 2),
+            "value": chart_maximum - chart_span * fraction,
+        })
+
+    category_colors = [
+        "#f5a623",
+        "#2583f7",
+        "#8776ee",
+        "#27c47f",
+        "#24b8c5",
+        "#e45cae",
+        "#f06b58",
+    ]
+    expense_breakdown_chart = []
+    expense_gradient_parts = []
+    gradient_position = Decimal("0")
+    if total_expenses > ZERO:
+        for index, (category, amount) in enumerate(expense_breakdown):
+            percentage = amount / total_expenses * Decimal("100")
+            next_position = gradient_position + percentage
+            color = category_colors[index % len(category_colors)]
+            expense_breakdown_chart.append({
+                "name": category,
+                "amount": amount,
+                "percentage": round(float(percentage), 1),
+                "color": color,
+            })
+            expense_gradient_parts.append(
+                f"{color} {gradient_position:.2f}% {next_position:.2f}%"
+            )
+            gradient_position = next_position
+
+    expense_donut_gradient = (
+        "conic-gradient(" + ", ".join(expense_gradient_parts) + ")"
+        if expense_gradient_parts
+        else "conic-gradient(#25303c 0% 100%)"
+    )
+
+    insights = []
+    for label, current, previous, change, tone in (
+        (
+            "Income",
+            total_income,
+            previous_summary["total_income"],
+            changes["income"],
+            "positive",
+        ),
+        (
+            "Expenses",
+            total_expenses,
+            previous_summary["total_expenses"],
+            changes["expenses"],
+            "negative",
+        ),
+    ):
+        if previous == ZERO:
+            message = (
+                f"No {label.lower()} recorded this month."
+                if current == ZERO
+                else f"{label} activity was recorded this month."
+            )
+        elif current == previous:
+            message = f"{label} matched the previous month."
+        else:
+            increased = current > previous
+            message = (
+                f"{label} {'increased' if increased else 'decreased'} by "
+                f"{change['value']:.1f}% from {previous_month.strftime('%B')}."
+            )
+            is_positive = not increased if label == "Expenses" else increased
+            tone = "positive" if is_positive else "negative"
+        insights.append({"message": message, "tone": tone})
+
+    if savings_increase > ZERO:
+        savings_message = f"Savings increased by ¥{savings_increase:,.0f} net this month."
+        savings_tone = "positive"
+    elif savings_increase < ZERO:
+        savings_message = f"Savings decreased by ¥{abs(savings_increase):,.0f} net this month."
+        savings_tone = "negative"
+    else:
+        savings_message = "Savings deposits and withdrawals were balanced this month."
+        savings_tone = "neutral"
+    insights.append({"message": savings_message, "tone": savings_tone})
+
+    current_summary = get_current_financial_summary(
+        current_user.id,
+        date.today(),
+        (
+            current_user.financial_settings.opening_cash_balance
+            if current_user.financial_settings
+            else ZERO
+        )
+    )
+
     return render_template(
         "reports/index.html",
 
         selected_month=selected_month.strftime("%Y-%m"),
+        selected_month_label=selected_month.strftime("%B %Y"),
 
         total_income=total_income,
         total_expenses=total_expenses,
@@ -279,7 +551,19 @@ def index():
 
         total_cash_in=total_cash_in,
         total_cash_out=total_cash_out,
-        net_cash_movement=net_cash_movement
+        net_cash_movement=net_cash_movement,
+        savings_increase=savings_increase,
+        changes=changes,
+        monthly_overview=monthly_overview,
+        chart_lines=chart_lines,
+        chart_areas=chart_areas,
+        chart_axis=chart_axis,
+        expense_breakdown_chart=expense_breakdown_chart,
+        expense_donut_gradient=expense_donut_gradient,
+        cash_balance=current_summary["cash_balance"],
+        current_total_savings=current_summary["total_savings"],
+        total_available_wealth=current_summary["total_available_wealth"],
+        insights=insights,
     )
 
 

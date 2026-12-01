@@ -1,93 +1,113 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Login | Home Finance</title>
-
-    <!-- PWA settings -->
-    <meta name="theme-color" content="#172554">
-    <meta name="description" content="Your personal finance overview">
-
-    <link rel="manifest"
-          href="{{ url_for('static', filename='manifest.webmanifest') }}">
-
-    <link rel="icon" type="image/png"
-          href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}">
-
-    <link rel="apple-touch-icon"
-          href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}">
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080b13">
+    <meta name="description" content="Log in to KD Home Finance.">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Home Finance">
-
-    <!-- Existing stylesheet -->
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="KD Home Finance">
+    <title>Login | KD Home Finance</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='login-reference-3') }}">
 </head>
+<body class="page-auth-login" style="--login-background-image: url('{{ url_for('static', filename='images/login-background.png') }}');">
+    <main class="login-shell">
+        <aside class="auth-brand" aria-label="KD Home Finance">
+            <div class="auth-brand-mark">
+                <img src="{{ url_for('static', filename='images/kd_gold_logo.png') }}" alt="">
+                <span class="auth-brand-mark-divider" aria-hidden="true"></span>
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <path d="M8 46 50 9l42 37M19 39v50h62V39M41 89V59h18v30"/>
+                </svg>
+            </div>
+            <p class="auth-brand-title">Home Finance</p>
+            <p class="auth-brand-tagline"><span></span><i>Your Wealth. Your Control.</i><span></span></p>
+        </aside>
 
-<body class="page-auth-login">
+        <section class="login-panel" aria-labelledby="login-title">
+            <header class="login-heading">
+                <h1 id="login-title">Welcome Back</h1>
+                <p>Log in to manage your finances</p>
+                <div class="login-divider" aria-hidden="true"><span></span><i></i><span></span></div>
+            </header>
 
-    <div class="login-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="login-messages" role="status" aria-live="polite">
+                        {% for category, message in messages %}
+                            <p class="login-message login-message-{{ category }}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
 
-        <h1>
-            <img class="site-logo"
-                 src="{{ url_for('static', filename='kd-logo.jpg') }}"
-                 alt="">
-            Home Finance
-        </h1>
+            <form class="login-form" method="POST" action="{{ url_for('auth.login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <p class="subtitle">Welcome back! Please login.</p>
+                <div class="login-field">
+                    <label class="login-visually-hidden" for="login-username">Username or email address</label>
+                    <span class="login-input-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2.1c-4.4 0-8 2.2-8 5v1.3h16v-1.3c0-2.8-3.6-5-8-5Z"/></svg>
+                    </span>
+                    <input id="login-username" type="text" name="username" placeholder="Username"
+                           autocomplete="username" required>
+                </div>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="message">{{ message }}</div>
-            {% endfor %}
-        {% endwith %}
+                <div class="login-field">
+                    <label class="login-visually-hidden" for="login-password">Password</label>
+                    <span class="login-input-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10H7Zm2 0h6V7a3 3 0 0 0-6 0v3Zm3 3a2 2 0 0 0-1 3.7V19h2v-2.3a2 2 0 0 0-1-3.7Z"/></svg>
+                    </span>
+                    <input id="login-password" type="password" name="password" placeholder="Password"
+                           autocomplete="current-password" required>
+                    <button class="login-password-toggle" type="button" aria-label="Show password" aria-pressed="false">
+                        <svg class="login-eye-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                            <path class="login-eye-slash" d="M4 20 20 4"/>
+                        </svg>
+                    </button>
+                </div>
 
-        <form method="POST" action="{{ url_for('auth.login') }}">
+                <button class="login-submit" type="submit">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6v-2h6V5h-6V3Zm-1.6 4.4L16 12l-4.6 4.6L10 15.2l2.2-2.2H3v-2h9.2L10 8.8l1.4-1.4ZM5 5h4v2H5v10h4v2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/></svg>
+                    <span>Login</span>
+                </button>
+            </form>
 
-            <input type="hidden" name="csrf_token"
-                   value="{{ csrf_token() }}">
+            <div class="login-or" aria-hidden="true"><span></span><b>or</b><span></span></div>
 
-            <label>Email Address</label>
-            <input type="email" name="email"
-                   placeholder="Enter your email" required>
+            <a class="login-create-account" href="{{ url_for('auth.register') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4v-2h4V5h-4V3ZM5 7h8V4l5 5-5 5v-3H5V7Zm-2 9h2v3h7v2H5a2 2 0 0 1-2-2v-3Z"/><circle cx="8" cy="17" r="1"/></svg>
+                <span>Create an Account</span>
+            </a>
 
-            <label>Password</label>
-            <input type="password" name="password"
-                   placeholder="Enter your password" required>
+            <p class="login-signup">Don't have an account? <a href="{{ url_for('auth.register') }}">Sign Up</a></p>
+        </section>
+    </main>
 
-            <button type="submit">Login</button>
-
-        </form>
-
-        <p class="register-link">
-            Don't have an account?
-            <a href="{{ url_for('auth.register') }}">Create Account</a>
-        </p>
-
-    </div>
-
-    <!-- PWA service worker -->
     <script>
+        const passwordInput = document.getElementById("login-password");
+        const passwordToggle = document.querySelector(".login-password-toggle");
+        passwordToggle.addEventListener("click", function () {
+            const showPassword = passwordInput.type === "password";
+            passwordInput.type = showPassword ? "text" : "password";
+            passwordToggle.setAttribute("aria-pressed", String(showPassword));
+            passwordToggle.setAttribute("aria-label", showPassword ? "Hide password" : "Show password");
+            passwordToggle.classList.toggle("is-visible", showPassword);
+        });
+
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", function () {
-                navigator.serviceWorker.register("/sw.js")
-                    .then(function (registration) {
-                        console.log(
-                            "Home Finance PWA ready:",
-                            registration.scope
-                        );
-                    })
-                    .catch(function (error) {
-                        console.error("PWA registration failed:", error);
-                    });
+                navigator.serviceWorker.register("/sw.js").catch(function (error) {
+                    console.error("PWA registration failed:", error);
+                });
             });
         }
     </script>
-
 </body>
 </html>

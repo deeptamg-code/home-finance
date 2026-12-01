@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <meta name="description" content="Confirm logging out of KD Home Finance.">
+    <title>Logout | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v7') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='logout.css', v='logout-v1') }}">
+</head>
+<body class="app-shell is-authenticated page-auth-logout">
+    {% include "partials/sidebar.html" %}
+
+    <main class="app-content finance-page logout-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR ACCOUNT</span>
+                <span aria-hidden="true">/</span>
+                <strong>Log out</strong>
+            </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ user.username[:1]|upper }}</span>
+                <span>Welcome, {{ user.username }}</span>
+            </div>
+        </header>
+
+        <div class="finance-content logout-content">
+            <section class="logout-card" aria-labelledby="logout-title">
+                <div class="logout-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 80 80">
+                        <path class="logout-shield-outline" d="M40 5 13 15v20c0 18 11 33 27 39 16-6 27-21 27-39V15L40 5Z"/>
+                        <path class="logout-lock" d="M34 35v-7a6 6 0 0 1 12 0v7h4v17H30V35h4Zm4 0h4v-7a2 2 0 0 0-4 0v7Zm2 5a2.5 2.5 0 0 0-1.2 4.7V49h2.4v-4.3A2.5 2.5 0 0 0 40 40Z"/>
+                    </svg>
+                </div>
+                <p class="logout-eyebrow">YOUR ACCOUNT, YOUR CONTROL</p>
+                <h1 id="logout-title">Until we meet again</h1>
+                <p class="logout-subtitle">Are you sure you want to log out of your account?</p>
+
+                <div class="logout-divider" aria-hidden="true">
+                    <span></span>
+                    <svg viewBox="0 0 24 24"><path d="m12 2 2.2 5.3L20 5l-1.3 5.8L24 13l-6 1-1 6-5-4-5 4-1-6-6-1 5.3-2.2L4 5l5.8 2.3L12 2Z"/></svg>
+                    <span></span>
+                </div>
+
+                <div class="logout-record-note">
+                    <span class="logout-note-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><path d="M16 2 4 6.5v9c0 8 4.9 14.4 12 16.5 7.1-2.1 12-8.5 12-16.5v-9L16 2Zm0 3.2 8.5 3.2v7.1c0 6.2-3.6 11.6-8.5 13.5-4.9-1.9-8.5-7.3-8.5-13.5V8.4L16 5.2Zm-1.6 15.4-4.1-4.1-2.1 2.1 6.2 6.2 10.1-10.1-2.1-2.1-8 8Z"/></svg>
+                    </span>
+                    <div>
+                        <strong>Your saved financial records stay with your account.</strong>
+                        <p>Logging out ends this session; it does not delete your records.</p>
+                    </div>
+                </div>
+
+                <form class="logout-form" method="POST" action="{{ url_for('auth.logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="finance-primary-button logout-confirm-button" type="submit">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6v-2H4V5h6V3Zm4 4-1.4 1.4 2.6 2.6H7v2h8.2l-2.6 2.6L14 17l6-6-6-6Z"/></svg>
+                        Log out securely
+                    </button>
+                </form>
+
+                <a class="logout-stay-link" href="{{ url_for('main.dashboard') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-1.4-1.4 4.6-4.6H3v-2h12.2l-4.6-4.6L12 5l7 7-7 7Z"/></svg>
+                    Stay in my account
+                </a>
+
+                <p class="logout-thanks">Thank you for using KD Home Finance</p>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

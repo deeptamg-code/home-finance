@@ -1,246 +1,301 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Financial Reports | Home Finance</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <meta name="description" content="Analyze your KD Home Finance income, expenses, savings, and cash flow.">
+    <title>Reports | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v7') }}">
 </head>
+<body class="app-shell is-authenticated page-reports-index">
+    {% include "partials/sidebar.html" %}
 
-<body class="page-reports-index">
-
-    <nav class="navbar">
-        <div class="navbar-content">
-            <h2><img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance</h2>
-
-            <div>
-                <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
-                <a href="{{ url_for('reports.index') }}">Reports</a>
+    <main class="app-content finance-page report-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span>
+                <span aria-hidden="true">/</span>
+                <strong>Reports</strong>
             </div>
-        </div>
-    </nav>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
 
-    <main class="container">
-
-        <div class="page-header">
-            <h1>Financial Reports</h1>
-
-            <form method="GET"
-                  action="{{ url_for('reports.index') }}"
-                  class="month-form">
-
-                <input
-                    type="month"
-                    name="month"
-                    value="{{ selected_month }}"
-                    required
-                >
-
-                <button type="submit" class="filter-button">
-                    View Report
-                </button>
-
-            </form>
-            <a
-                href="{{ url_for('reports.export_csv', month=selected_month) }}"
-                class="export-button">
-                Download CSV
-            </a>
-            <a
-                href="{{ url_for('reports.export_pdf', month=selected_month) }}"
-                class="pdf-button">
-                Download PDF
-            </a>
-        </div>
-
-        <h2 class="section-title">
-            Monthly Overview
-        </h2>
-
-        <div class="summary-grid">
-
-            <div class="card">
-                <div class="card-label">Total Income</div>
-                <div class="card-value income-value">
-                    ¥{{ "{:,.0f}".format(total_income) }}
+        <div class="finance-content report-content">
+            <section class="finance-heading report-heading" aria-labelledby="report-page-title">
+                <div class="finance-heading-copy">
+                    <span class="finance-heading-icon report-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><path d="M5 26V6h2v18h20v2H5Zm5-5v-8h4v8h-4Zm7 0V7h4v14h-4Zm7 0v-5h4v5h-4Z"/></svg>
+                    </span>
+                    <div>
+                        <p class="finance-eyebrow">YOUR FINANCIAL STORY, AT A GLANCE</p>
+                        <h1 id="report-page-title">Reports</h1>
+                        <p class="finance-subtitle">Analyze your financial journey.</p>
+                    </div>
                 </div>
-            </div>
-
-            <div class="card">
-                <div class="card-label">Total Expenses</div>
-                <div class="card-value expense-value">
-                    ¥{{ "{:,.0f}".format(total_expenses) }}
+                <div class="report-heading-actions">
+                    <form class="report-month-form" method="GET" action="{{ url_for('reports.index') }}">
+                        <label for="report-month">REPORTING MONTH</label>
+                        <div>
+                            <input id="report-month" type="month" name="month" value="{{ selected_month }}" aria-label="Reporting month" required>
+                            <button type="submit" aria-label="Apply selected month">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7-1.4-1.4 5.6-5.6-5.6-5.6L9 5Z"/></svg>
+                            </button>
+                        </div>
+                    </form>
+                    <a class="finance-primary-button report-download-button"
+                       href="{{ url_for('reports.export_csv', month=selected_month) }}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11l4-4 1.4 1.4L12 17l-5.4-5.6L8 10l4 4V3h2Zm-7 14h2v3h10v-3h2v5H5v-5Z"/></svg>
+                        Download report
+                    </a>
                 </div>
-            </div>
+            </section>
 
-            <div class="card">
-                <div class="card-label">Cash In</div>
-                <div class="card-value">
-                    ¥{{ "{:,.0f}".format(total_cash_in) }}
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-label">Cash Out</div>
-                <div class="card-value">
-                    ¥{{ "{:,.0f}".format(total_cash_out) }}
-                </div>
-            </div>
-
-        </div>
-
-        <h2 class="section-title">
-            Monthly Cash Movement
-        </h2>
-
-        <div class="card">
-            <div class="card-label">
-                Net Cash Movement
-            </div>
-
-            <div class="card-value
-                {% if net_cash_movement >= 0 %}
-                    net-positive
-                {% else %}
-                    net-negative
-                {% endif %}">
-
-                {% if net_cash_movement > 0 %}+{% endif %}
-                ¥{{ "{:,.0f}".format(net_cash_movement) }}
-
-            </div>
-
-            <p class="empty-message">
-                Cash In minus Cash Out for {{ selected_month }}.
-            </p>
-        </div>
-
-        <h2 class="section-title">
-            Income and Expense Breakdown
-        </h2>
-
-        <div class="report-grid">
-
-            <div class="report-card">
-                <h3>Income by Category</h3>
-
-                {% if income_breakdown %}
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Category</th>
-                                <th>Amount</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {% for category, amount in income_breakdown %}
-                                <tr>
-                                    <td>{{ category }}</td>
-                                    <td>
-                                        ¥{{ "{:,.0f}".format(amount) }}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                {% else %}
-                    <p class="empty-message">
-                        No income recorded for this month.
-                    </p>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
                 {% endif %}
-            </div>
+            {% endwith %}
 
-            <div class="report-card">
-                <h3>Expenses by Category</h3>
+            <section class="report-metrics-section" aria-label="Monthly overview for {{ selected_month_label }}">
+                <div class="finance-stat-grid report-stat-grid">
+                    <article class="finance-stat-card report-stat-card report-stat-income">
+                        <span class="finance-stat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 16h-2v-1.1c-1.7-.3-2.8-1.4-2.9-3.1h2c.1.9.7 1.4 1.8 1.4 1 0 1.6-.4 1.6-1.1s-.5-1-2-1.4c-2-.5-3.1-1.2-3.1-2.9 0-1.4 1-2.5 2.6-2.8V6h2v1.1c1.5.3 2.4 1.3 2.5 2.8h-2c-.1-.8-.6-1.2-1.5-1.2s-1.5.4-1.5 1 .5.9 1.9 1.3c2 .5 3.2 1.3 3.2 3 0 1.5-1 2.6-2.6 2.9V18Z"/></svg>
+                        </span>
+                        <div class="finance-stat-copy">
+                            <span class="finance-stat-label">Total income</span>
+                            <strong>¥{{ "{:,.0f}".format(total_income) }}</strong>
+                            <small class="report-change report-change-{{ changes.income.tone }}">{{ changes.income.label }} <span>vs. previous month</span></small>
+                        </div>
+                    </article>
 
-                {% if expense_breakdown %}
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Category</th>
-                                <th>Amount</th>
-                            </tr>
-                        </thead>
+                    <article class="finance-stat-card report-stat-card report-stat-expenses">
+                        <span class="finance-stat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 3h16v2H4V3Zm0 4h16v2H4V7Zm0 4h11v2H4v-2Zm0 4h11v2H4v-2Zm14 0 4 4h-3v4h-2v-4h-3l4-4Z"/></svg>
+                        </span>
+                        <div class="finance-stat-copy">
+                            <span class="finance-stat-label">Total expenses</span>
+                            <strong>¥{{ "{:,.0f}".format(total_expenses) }}</strong>
+                            <small class="report-change report-change-{{ changes.expenses.tone }}">{{ changes.expenses.label }} <span>vs. previous month</span></small>
+                        </div>
+                    </article>
 
-                        <tbody>
-                            {% for category, amount in expense_breakdown %}
-                                <tr>
-                                    <td>{{ category }}</td>
-                                    <td>
-                                        ¥{{ "{:,.0f}".format(amount) }}
-                                    </td>
-                                </tr>
+                    <article class="finance-stat-card report-stat-card report-stat-savings">
+                        <span class="finance-stat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4h4v2h-4v4h-2v-4H7v-2h4V7h2Z"/></svg>
+                        </span>
+                        <div class="finance-stat-copy">
+                            <span class="finance-stat-label">Savings increase</span>
+                            <strong class="{% if savings_increase < 0 %}report-negative-value{% endif %}">{% if savings_increase > 0 %}+{% endif %}¥{{ "{:,.0f}".format(savings_increase) }}</strong>
+                            <small class="report-change report-change-{{ changes.savings.tone }}">{{ changes.savings.label }} <span>vs. previous month</span></small>
+                        </div>
+                    </article>
+
+                    <article class="finance-stat-card report-stat-card report-stat-cashflow">
+                        <span class="finance-stat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M3 19h18v2H3v-2Zm2-2V7h3v10H5Zm5 0V3h3v14h-3Zm5 0v-6h3v6h-3Zm5 0V9h3v8h-3Z"/></svg>
+                        </span>
+                        <div class="finance-stat-copy">
+                            <span class="finance-stat-label">Net cash movement</span>
+                            <strong class="{% if net_cash_movement < 0 %}report-negative-value{% endif %}">{% if net_cash_movement > 0 %}+{% endif %}¥{{ "{:,.0f}".format(net_cash_movement) }}</strong>
+                            <small class="report-change report-change-{{ changes.cashflow.tone }}">{{ changes.cashflow.label }} <span>vs. previous month</span></small>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="report-chart-grid" aria-label="Monthly financial charts">
+                <article class="finance-panel report-panel report-trend-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-eyebrow">SIX-MONTH TREND</p>
+                            <h2>Monthly overview</h2>
+                        </div>
+                        <span class="report-chart-caption">Income, expenses &amp; net savings</span>
+                    </div>
+                    <div class="report-chart-wrap">
+                        <svg class="report-line-chart" viewBox="0 0 820 190" role="img" aria-labelledby="report-trend-title report-trend-desc">
+                            <title id="report-trend-title">Six-month income, expense, and savings trend</title>
+                            <desc id="report-trend-desc">Monthly values from {{ monthly_overview[0].label }} {{ monthly_overview[0].year }} through {{ monthly_overview[-1].label }} {{ monthly_overview[-1].year }}.</desc>
+                            <defs>
+                                <linearGradient id="report-income-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#64c993" stop-opacity=".22"/><stop offset="100%" stop-color="#64c993" stop-opacity="0"/></linearGradient>
+                                <linearGradient id="report-expenses-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#e6a530" stop-opacity=".16"/><stop offset="100%" stop-color="#e6a530" stop-opacity="0"/></linearGradient>
+                                <linearGradient id="report-savings-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#4f9cf5" stop-opacity=".15"/><stop offset="100%" stop-color="#4f9cf5" stop-opacity="0"/></linearGradient>
+                            </defs>
+                            {% for tick in chart_axis %}
+                                <line x1="68" y1="{{ tick.y }}" x2="792" y2="{{ tick.y }}" class="report-chart-gridline"/>
+                                <text x="60" y="{{ tick.y + 3 }}" text-anchor="end" class="report-chart-axis-label">¥{{ "{:,.0f}".format(tick.value) }}</text>
                             {% endfor %}
-                        </tbody>
-                    </table>
-                {% else %}
-                    <p class="empty-message">
-                        No expenses recorded for this month.
-                    </p>
-                {% endif %}
-            </div>
+                            <path d="{{ chart_areas.income }}" fill="url(#report-income-fill)"/>
+                            <path d="{{ chart_areas.expenses }}" fill="url(#report-expenses-fill)"/>
+                            <path d="{{ chart_areas.savings }}" fill="url(#report-savings-fill)"/>
+                            <polyline points="{{ chart_lines.income }}" class="report-chart-line report-line-income"/>
+                            <polyline points="{{ chart_lines.expenses }}" class="report-chart-line report-line-expenses"/>
+                            <polyline points="{{ chart_lines.savings }}" class="report-chart-line report-line-savings"/>
+                            {% for item in monthly_overview %}
+                                <circle cx="{{ item.x }}" cy="{{ item.income_y }}" r="3.5" class="report-chart-point report-point-income"><title>{{ item.label }} {{ item.year }} income: ¥{{ "{:,.0f}".format(item.income) }}</title></circle>
+                                <circle cx="{{ item.x }}" cy="{{ item.expenses_y }}" r="3.5" class="report-chart-point report-point-expenses"><title>{{ item.label }} {{ item.year }} expenses: ¥{{ "{:,.0f}".format(item.expenses) }}</title></circle>
+                                <circle cx="{{ item.x }}" cy="{{ item.savings_y }}" r="3.5" class="report-chart-point report-point-savings"><title>{{ item.label }} {{ item.year }} net savings: ¥{{ "{:,.0f}".format(item.savings) }}</title></circle>
+                                <text x="{{ item.x }}" y="177" text-anchor="middle" class="report-chart-month-label">{{ item.label }}</text>
+                            {% endfor %}
+                        </svg>
+                    </div>
+                    <div class="report-chart-legend">
+                        <span><i class="report-legend-income"></i>Income</span>
+                        <span><i class="report-legend-expenses"></i>Expenses</span>
+                        <span><i class="report-legend-savings"></i>Savings</span>
+                    </div>
+                </article>
 
+                <article class="finance-panel report-panel report-category-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-eyebrow">SPENDING MIX</p>
+                            <h2>Expense breakdown</h2>
+                        </div>
+                        <span class="report-period-tag">{{ selected_month }}</span>
+                    </div>
+                    {% if expense_breakdown_chart %}
+                        <div class="report-donut-layout">
+                            <div class="report-donut" role="img" aria-label="Expense categories totaling ¥{{ '{:,.0f}'.format(total_expenses) }}" style="background: {{ expense_donut_gradient }};">
+                                <div><small>Total expenses</small><strong>¥{{ "{:,.0f}".format(total_expenses) }}</strong></div>
+                            </div>
+                            <ul class="report-category-legend">
+                                {% for category in expense_breakdown_chart %}
+                                    <li>
+                                        <span class="report-category-name"><i style="--report-category-color: {{ category.color }};"></i>{{ category.name }}</span>
+                                        <span class="report-category-total">¥{{ "{:,.0f}".format(category.amount) }} <small>{{ category.percentage }}%</small></span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% else %}
+                        <div class="report-empty-state">
+                            <span aria-hidden="true">◇</span>
+                            <strong>No spending to chart</strong>
+                            <p>Expenses recorded for {{ selected_month_label }} will appear here.</p>
+                        </div>
+                    {% endif %}
+                </article>
+            </section>
+
+            <section class="report-lower-grid" aria-label="Financial summary and insights">
+                <article class="finance-panel report-panel report-wealth-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-eyebrow">CURRENT POSITION</p>
+                            <h2>Financial summary</h2>
+                        </div>
+                        <span class="report-wealth-mark" aria-hidden="true">KD</span>
+                    </div>
+                    <div class="report-wealth-breakdown">
+                        <div><span><i class="report-wealth-cash"></i>Cash balance</span><strong>¥{{ "{:,.0f}".format(cash_balance) }}</strong></div>
+                        <div><span><i class="report-wealth-savings"></i>Total savings</span><strong>¥{{ "{:,.0f}".format(current_total_savings) }}</strong></div>
+                        <div class="report-wealth-total-row"><span><i class="report-wealth-total-dot"></i>Total available wealth</span><strong>¥{{ "{:,.0f}".format(total_available_wealth) }}</strong></div>
+                    </div>
+                </article>
+
+                <article class="finance-panel report-panel report-insights-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-eyebrow">PERSONALIZED OBSERVATIONS</p>
+                            <h2>Quick insights</h2>
+                        </div>
+                        <span class="report-insight-star" aria-hidden="true">✦</span>
+                    </div>
+                    <ul class="report-insight-list">
+                        {% for insight in insights %}
+                            <li class="report-insight-{{ insight.tone }}">
+                                <span aria-hidden="true">{% if insight.tone == 'positive' %}✓{% elif insight.tone == 'negative' %}↗{% else %}·{% endif %}</span>
+                                <p>{{ insight.message }}</p>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </article>
+
+                <article class="finance-panel report-panel report-actions-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-eyebrow">TAKE IT WITH YOU</p>
+                            <h2>Report actions</h2>
+                        </div>
+                    </div>
+                    <a class="report-action-link" href="#detailed-report">
+                        <span class="report-action-icon" aria-hidden="true">▤</span>
+                        <span><strong>Generate detailed report</strong><small>Review monthly breakdown</small></span>
+                        <span class="report-action-arrow" aria-hidden="true">›</span>
+                    </a>
+                    <a class="report-action-link" href="{{ url_for('reports.export_pdf', month=selected_month) }}">
+                        <span class="report-action-icon report-pdf-icon" aria-hidden="true">PDF</span>
+                        <span><strong>Export to PDF</strong><small>Print-ready report</small></span>
+                        <span class="report-action-arrow" aria-hidden="true">›</span>
+                    </a>
+                    <button class="report-action-link report-action-print" type="button" data-report-print>
+                        <span class="report-action-icon" aria-hidden="true">⎙</span>
+                        <span><strong>Print report</strong><small>Open print dialog</small></span>
+                        <span class="report-action-arrow" aria-hidden="true">›</span>
+                    </button>
+                </article>
+            </section>
+
+            <section class="finance-panel report-panel report-details-panel" id="detailed-report">
+                <div class="finance-panel-heading">
+                    <div>
+                        <p class="finance-eyebrow">TRANSACTION BREAKDOWN</p>
+                        <h2>Detailed report</h2>
+                    </div>
+                    <span class="report-period-tag">{{ selected_month_label }}</span>
+                </div>
+                <div class="report-detail-grid">
+                    <div class="report-detail-column">
+                        <h3>Income by category</h3>
+                        {% if income_breakdown %}
+                            <div class="report-table-scroll">
+                                <table class="finance-table report-detail-table">
+                                    <thead><tr><th>Category</th><th class="finance-align-right">Amount</th></tr></thead>
+                                    <tbody>
+                                        {% for category, amount in income_breakdown %}
+                                            <tr><td>{{ category }}</td><td class="finance-align-right report-table-amount">¥{{ "{:,.0f}".format(amount) }}</td></tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="report-detail-empty">No income recorded for this month.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="report-detail-column">
+                        <h3>Cash movement</h3>
+                        <div class="report-table-scroll">
+                            <table class="finance-table report-detail-table">
+                                <tbody>
+                                    <tr><td>Money borrowed</td><td class="finance-align-right report-table-amount">¥{{ "{:,.0f}".format(borrowed_total) }}</td></tr>
+                                    <tr><td>Money lent</td><td class="finance-align-right report-table-amount">¥{{ "{:,.0f}".format(lent_total) }}</td></tr>
+                                    <tr><td>Borrowed loan repayments</td><td class="finance-align-right report-table-amount">¥{{ "{:,.0f}".format(borrowed_repayments) }}</td></tr>
+                                    <tr><td>Collections from lent loans</td><td class="finance-align-right report-table-amount">¥{{ "{:,.0f}".format(lent_collections) }}</td></tr>
+                                    <tr><td>Savings deposits</td><td class="finance-align-right report-table-amount">¥{{ "{:,.0f}".format(savings_deposits) }}</td></tr>
+                                    <tr><td>Savings withdrawals</td><td class="finance-align-right report-table-amount">¥{{ "{:,.0f}".format(savings_withdrawals) }}</td></tr>
+                                    <tr class="report-table-total"><th>Cash in</th><th class="finance-align-right">¥{{ "{:,.0f}".format(total_cash_in) }}</th></tr>
+                                    <tr class="report-table-total"><th>Cash out</th><th class="finance-align-right">¥{{ "{:,.0f}".format(total_cash_out) }}</th></tr>
+                                    <tr class="report-table-total"><th>Net cash movement</th><th class="finance-align-right">¥{{ "{:,.0f}".format(net_cash_movement) }}</th></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
-
-        <h2 class="section-title">
-            Loans and Savings
-        </h2>
-
-        <div class="report-card">
-
-            <table class="movement-table">
-                <tbody>
-
-                    <tr>
-                        <td>Money Borrowed</td>
-                        <td>¥{{ "{:,.0f}".format(borrowed_total) }}</td>
-                    </tr>
-
-                    <tr>
-                        <td>Money Lent</td>
-                        <td>¥{{ "{:,.0f}".format(lent_total) }}</td>
-                    </tr>
-
-                    <tr>
-                        <td>Borrowed Loan Repayments</td>
-                        <td>¥{{ "{:,.0f}".format(borrowed_repayments) }}</td>
-                    </tr>
-
-                    <tr>
-                        <td>Collections from Lent Loans</td>
-                        <td>¥{{ "{:,.0f}".format(lent_collections) }}</td>
-                    </tr>
-
-                    <tr>
-                        <td>Savings Deposits</td>
-                        <td>¥{{ "{:,.0f}".format(savings_deposits) }}</td>
-                    </tr>
-
-                    <tr>
-                        <td>Savings Withdrawals</td>
-                        <td>¥{{ "{:,.0f}".format(savings_withdrawals) }}</td>
-                    </tr>
-
-                    <tr class="total-row">
-                        <td>Net Cash Movement</td>
-                        <td>
-                            ¥{{ "{:,.0f}".format(net_cash_movement) }}
-                        </td>
-                    </tr>
-
-                </tbody>
-            </table>
-
-        </div>
-
-        <a href="{{ url_for('main.dashboard') }}" class="back-link">
-            ← Back to Dashboard
-        </a>
-
     </main>
-
+    <script src="{{ url_for('static', filename='reports.js', v='reports-v1') }}" defer></script>
 </body>
 </html>

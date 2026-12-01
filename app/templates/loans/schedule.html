@@ -1,157 +1,184 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Installment Schedule | Home Finance</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <title>Repayment Schedule · {{ loan.counterparty }} | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
 </head>
+<body class="app-shell is-authenticated page-loan-schedule">
+    {% include "partials/sidebar.html" %}
 
-<body class="page-loans-schedule">
-
-    <div class="navbar">
-        <strong><img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance — Loan Management</strong>
-    </div>
-
-    <div class="container">
-
-        <h2>Installment Schedule</h2>
-
-        <p>
-            <strong>{{ loan.counterparty }}</strong>
-            — {{ loan.loan_type|capitalize }} Loan
-        </p>
-
-        <div class="loan-info">
-
-            <div class="info-card">
-                <div class="info-label">Principal Amount</div>
-                <div class="info-value">
-                    ¥{{ "{:,.0f}".format(loan.principal_amount) }}
-                </div>
+    <main class="app-content finance-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span><span aria-hidden="true">/</span>
+                <a href="{{ url_for('loans.index') }}">Loans</a><span aria-hidden="true">/</span>
+                <a href="{{ url_for('loans.details', loan_id=loan.id) }}">{{ loan.counterparty }}</a><span aria-hidden="true">/</span>
+                <strong>Repayment schedule</strong>
             </div>
-
-            <div class="info-card">
-                <div class="info-label">Monthly Interest Rate</div>
-                <div class="info-value">
-                    {{ loan.monthly_interest_rate }}%
-                </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
             </div>
+        </header>
 
-            <div class="info-card">
-                <div class="info-label">Repayment Method</div>
-                <div class="info-value">
-                    {% if loan.repayment_method == "flexible" %}
-                        Flexible
-                    {% else %}
-                        Four Installments
+        <div class="finance-content loan-content">
+            <section class="finance-heading" aria-labelledby="schedule-title">
+                <div class="finance-heading-copy">
+                    <span class="finance-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><path d="M7 3h18v3h4v23H3V6h4V3Zm2 0v5h14V3h-2v3h-3V3h-5v3h-3V3H9Zm-1 9v14h16V12H8Zm3 3h4v4h-4v-4Zm6 0h4v2h-4v-2Z"/></svg>
+                    </span>
+                    <div>
+                        <p class="finance-eyebrow">{{ loan.loan_type|upper }} LOAN · {{ loan.direction|upper }}</p>
+                        <h1 id="schedule-title">Repayment Schedule</h1>
+                        <p class="finance-subtitle">{{ loan.counterparty }} · Loan #{{ loan.id }}</p>
+                    </div>
+                </div>
+                <div class="loan-heading-actions loan-schedule-actions">
+                    <a class="finance-secondary-button" href="{{ url_for('loans.details', loan_id=loan.id) }}">Loan details</a>
+                    <button class="finance-secondary-button" type="button" data-print-page>Print schedule</button>
+                    {% if loan.is_active %}
+                        <a class="finance-primary-button" href="{{ url_for('loans.add_payment', loan_id=loan.id) }}">Record payment</a>
                     {% endif %}
                 </div>
-            </div>
+            </section>
 
+            <section class="finance-stat-grid loan-stat-grid" aria-label="Schedule summary">
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-blue" aria-hidden="true">¥</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Original Principal</span>
+                        <strong>¥{{ "{:,.0f}".format(loan.principal_amount) }}</strong>
+                        <small class="finance-stat-muted">Loan amount</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-gold" aria-hidden="true">%</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Scheduled Interest</span>
+                        <strong>¥{{ "{:,.0f}".format(total_interest) }}</strong>
+                        <small class="finance-stat-muted">{{ loan.monthly_interest_rate }}% per month</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-green" aria-hidden="true">✓</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Total Scheduled</span>
+                        <strong>¥{{ "{:,.0f}".format(total_due) }}</strong>
+                        <small class="finance-stat-muted">Principal plus scheduled interest</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-purple" aria-hidden="true">◷</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Remaining Balance</span>
+                        <strong>¥{{ "{:,.0f}".format(metrics.outstanding_balance) }}</strong>
+                        <small class="finance-stat-muted">Unpaid principal and interest</small>
+                    </div>
+                </article>
+            </section>
+
+            {% if loan.repayment_method == "flexible" %}
+                <section class="finance-panel loan-flexible-schedule">
+                    <span class="loan-next-payment-art" aria-hidden="true">¥</span>
+                    <div>
+                        <p class="finance-panel-kicker">NO FIXED INSTALLMENTS</p>
+                        <h2>Flexible Repayment</h2>
+                        <p>This personal loan does not have a fixed installment schedule. Monthly interest accrual and payments are tracked in the loan payment history.</p>
+                    </div>
+                    <a class="finance-primary-button" href="{{ url_for('loans.payments', loan_id=loan.id) }}">View payment history</a>
+                </section>
+            {% elif installments %}
+                <section class="finance-panel finance-history-panel loan-list-panel">
+                    <div class="finance-history-heading">
+                        <div>
+                            <p class="finance-panel-kicker">FOUR EQUAL PRINCIPAL INSTALLMENTS</p>
+                            <h2>Installment Breakdown</h2>
+                        </div>
+                        <span class="finance-period-pill">Started {{ loan.first_due_date.strftime('%d %b %Y') if loan.first_due_date else loan.loan_date.strftime('%d %b %Y') }}</span>
+                    </div>
+                    <div class="finance-table-scroll">
+                        <table class="finance-table loan-schedule-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Installment</th>
+                                    <th scope="col">Due date</th>
+                                    <th scope="col" class="finance-align-right">Principal</th>
+                                    <th scope="col" class="finance-align-right">Interest</th>
+                                    <th scope="col" class="finance-align-right">Total due</th>
+                                    <th scope="col" class="finance-align-right">Paid</th>
+                                    <th scope="col" class="finance-align-right">Remaining</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col" class="finance-align-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in installments %}
+                                    {% set balance = metrics.installment_balances[item.id] %}
+                                    {% set installment_paid = (item.principal_due + item.interest_due) - balance.remaining_total %}
+                                    {% set total_installment_due = item.principal_due + item.interest_due %}
+                                    {% if balance.remaining_total <= 0 %}
+                                        {% set display_status = "paid" %}
+                                    {% elif item.due_date < today or item.status == "overdue" %}
+                                        {% set display_status = "overdue" %}
+                                    {% elif item.status == "partial" %}
+                                        {% set display_status = "partial" %}
+                                    {% else %}
+                                        {% set display_status = "pending" %}
+                                    {% endif %}
+                                    <tr>
+                                        <td><span class="loan-installment-number">{{ "%02d"|format(item.installment_number) }}</span></td>
+                                        <td class="finance-date-cell">{{ item.due_date.strftime('%d %b %Y') }}</td>
+                                        <td class="finance-align-right">¥{{ "{:,.0f}".format(item.principal_due) }}</td>
+                                        <td class="finance-align-right">¥{{ "{:,.0f}".format(item.interest_due) }}</td>
+                                        <td class="finance-align-right">¥{{ "{:,.0f}".format(total_installment_due) }}</td>
+                                        <td class="finance-align-right loan-payment-total">¥{{ "{:,.0f}".format(installment_paid) }}</td>
+                                        <td class="finance-align-right">¥{{ "{:,.0f}".format(balance.remaining_total) }}</td>
+                                        <td><span class="loan-status-pill loan-status-{{ display_status }}">{{ display_status|title }}</span></td>
+                                        <td class="finance-align-right">
+                                            {% if loan.is_active and balance.remaining_total > 0 %}
+                                                <a class="finance-row-action" href="{{ url_for('loans.add_payment', loan_id=loan.id) }}">Pay</a>
+                                            {% else %}
+                                                <a class="finance-row-action" href="{{ url_for('loans.payments', loan_id=loan.id) }}">History</a>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="2">Schedule total</th>
+                                    <th class="finance-align-right">¥{{ "{:,.0f}".format(total_principal) }}</th>
+                                    <th class="finance-align-right">¥{{ "{:,.0f}".format(total_interest) }}</th>
+                                    <th class="finance-align-right">¥{{ "{:,.0f}".format(total_due) }}</th>
+                                    <th class="finance-align-right">¥{{ "{:,.0f}".format(metrics.total_paid) }}</th>
+                                    <th class="finance-align-right">¥{{ "{:,.0f}".format(metrics.outstanding_balance) }}</th>
+                                    <th colspan="2"></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="finance-history-footer">
+                        <span>Payments are allocated to interest before principal.</span>
+                        <a href="{{ url_for('loans.payments', loan_id=loan.id) }}">View payment history <span aria-hidden="true">→</span></a>
+                    </div>
+                </section>
+            {% else %}
+                <section class="finance-panel loan-flexible-schedule">
+                    <span class="loan-next-payment-art" aria-hidden="true">◷</span>
+                    <div>
+                        <p class="finance-panel-kicker">SCHEDULE UNAVAILABLE</p>
+                        <h2>No installment records found</h2>
+                        <p>This loan has no recorded installments. Review the loan details or payment history.</p>
+                    </div>
+                    <a class="finance-primary-button" href="{{ url_for('loans.payments', loan_id=loan.id) }}">View payment history</a>
+                </section>
+            {% endif %}
         </div>
-
-        {% if loan.repayment_method == "flexible" %}
-
-            <div class="empty">
-                This is a personal loan with flexible repayment.
-                It does not have a fixed four-installment schedule.
-                Monthly interest accrual and flexible payments will be
-                managed separately.
-            </div>
-
-        {% elif installments %}
-
-            <div class="table-wrapper">
-
-                <table>
-
-                    <thead>
-                        <tr>
-                            <th>Installment</th>
-                            <th>Due Date</th>
-                            <th>Principal</th>
-                            <th>Interest</th>
-                            <th>Total Due</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {% for item in installments %}
-
-                            <tr>
-                                <td>
-                                    #{{ item.installment_number }}
-                                </td>
-
-                                <td>
-                                    {{ item.due_date.strftime("%d %b %Y") }}
-                                </td>
-
-                                <td>
-                                    ¥{{ "{:,.0f}".format(item.principal_due) }}
-                                </td>
-
-                                <td>
-                                    ¥{{ "{:,.0f}".format(item.interest_due) }}
-                                </td>
-
-                                <td>
-                                    <strong>
-                                        ¥{{ "{:,.0f}".format(item.principal_due + item.interest_due) }}
-                                    </strong>
-                                </td>
-
-                                <td>
-                                    <span class="status {{ item.status }}">
-                                        {{ item.status }}
-                                    </span>
-                                </td>
-                            </tr>
-
-                        {% endfor %}
-
-                        <tr class="total-row">
-                            <td colspan="2">Total</td>
-
-                            <td>
-                                ¥{{ "{:,.0f}".format(total_principal) }}
-                            </td>
-
-                            <td>
-                                ¥{{ "{:,.0f}".format(total_interest) }}
-                            </td>
-
-                            <td>
-                                ¥{{ "{:,.0f}".format(total_due) }}
-                            </td>
-
-                            <td>—</td>
-                        </tr>
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        {% else %}
-
-            <div class="empty">
-                No installment records were found for this loan.
-            </div>
-
-        {% endif %}
-
-        <a href="{{ url_for('loans.index') }}" class="back-link">
-            Back to Loan List
-        </a>
-
-    </div>
-
+    </main>
+    <script src="{{ url_for('static', filename='loans.js', v='loans-v3') }}" defer></script>
 </body>
 </html>

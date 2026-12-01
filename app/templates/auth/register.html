@@ -1,57 +1,191 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Account | Home Finance</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080b13">
+    <meta name="description" content="Create your KD Home Finance account.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="KD Home Finance">
+    <title>Create Account | KD Home Finance</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='signup-v1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='signup.css', v='signup-v2') }}">
+    <script src="{{ url_for('static', filename='signup.js', v='signup-v2') }}" defer></script>
 </head>
-
-<body class="page-auth-register">
-
-    <div class="register-container">
-
-        <h1><img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance</h1>
-        <p class="subtitle">Create your personal account</p>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="message">{{ message }}</div>
-            {% endfor %}
-        {% endwith %}
-
-        <form method="POST" action="{{ url_for('auth.register') }}">
-
-            <input type="hidden" name="csrf_token"
-                   value="{{ csrf_token() }}">
-
-            <label>Username</label>
-            <input type="text" name="username"
-                   placeholder="Enter your username" required>
-
-            <label>Email Address</label>
-            <input type="email" name="email"
-                   placeholder="Enter your email" required>
-
-            <label>Password</label>
-            <input type="password" name="password"
-                   placeholder="At least 8 characters" minlength="8" required>
-
-            <label>Confirm Password</label>
-            <input type="password" name="confirm_password"
-                   placeholder="Confirm your password" required>
-
-            <button type="submit">Create Account</button>
-
-        </form>
-
-        <p class="login-link">
-            Already have an account?
-            <a href="{{ url_for('auth.login') }}">Login</a>
+<body class="page-auth-register" style="--register-background-image: url('{{ url_for('static', filename='images/login-background.png') }}');">
+    <main class="signup-shell">
+        <p class="signup-trust-badge">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3 19 6v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/>
+                <path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span>Your Financial Journey, Our Priority</span>
         </p>
+        <aside class="signup-story" aria-label="About KD Home Finance">
+            <div class="signup-brand-lockup">
+                <div class="signup-brand-mark">
+                    <img src="{{ url_for('static', filename='images/kd_gold_logo.png') }}" alt="KD">
+                    <span class="signup-brand-divider" aria-hidden="true"></span>
+                    <svg viewBox="0 0 48 48" aria-hidden="true">
+                        <path d="M5 22 24 6l19 16M11 20v22h26V20M20 42V28h8v14M17 22h.01M31 22h.01"/>
+                    </svg>
+                </div>
+                <div class="signup-brand-copy">
+                    <strong>KD HOME FINANCE</strong>
+                    <span>Smart Finance. Better Tomorrow.</span>
+                </div>
+            </div>
 
-    </div>
+            <div class="signup-story-content">
+                <p class="signup-eyebrow">WELCOME TO A BETTER FINANCIAL FUTURE</p>
+                <h1>Create Your<br><span>Account</span></h1>
+                <p class="signup-story-intro">Take control of your financial future with tools that make every decision clearer.</p>
 
+                <ul class="signup-benefits">
+                    <li>
+                        <span class="signup-benefit-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/><path d="M16 6h3v3"/></svg>
+                        </span>
+                        <span>Track your income and expenses</span>
+                    </li>
+                    <li>
+                        <span class="signup-benefit-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 3v18M17 7.5c0-1.4-2.2-2.5-5-2.5S7 6.1 7 7.5 9.2 10 12 10s5 1.1 5 2.5S14.8 15 12 15s-5 1.1-5 2.5S9.2 20 12 20s5-1.1 5-2.5"/></svg>
+                        </span>
+                        <span>Build savings toward your goals</span>
+                    </li>
+                    <li>
+                        <span class="signup-benefit-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5M5.5 9v11h13V9M9 20v-6h6v6"/></svg>
+                        </span>
+                        <span>Manage loans in one place</span>
+                    </li>
+                    <li>
+                        <span class="signup-benefit-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 16v-4m4 4V8m4 8v-6m4 6V5"/></svg>
+                        </span>
+                        <span>Understand your financial progress</span>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <section class="signup-panel" aria-labelledby="signup-title">
+            <div class="signup-panel-heading">
+                <span class="signup-crown-rule" aria-hidden="true">
+                    <span></span>
+                    <svg viewBox="0 0 24 24"><path d="m3 8 5 4 4-7 4 7 5-4-2 11H5L3 8Z"/><path d="M6 22h12"/></svg>
+                    <span></span>
+                </span>
+                <h2 id="signup-title">Join Home Finance</h2>
+                <p>Your partner in managing finances</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="signup-messages" role="status" aria-live="polite">
+                        {% for category, message in messages %}
+                            <p class="signup-message signup-message-{{ category }}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form class="signup-form" method="POST" action="{{ url_for('auth.register') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="signup-field">
+                    <label for="register-full-name">Full Name</label>
+                    <div class="signup-input-wrap">
+                        <svg class="signup-field-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="8" r="4"/>
+                            <path d="M4 21v-2a8 8 0 0 1 16 0v2Z"/>
+                        </svg>
+                        <input id="register-full-name" name="username" type="text" placeholder="Enter your full name"
+                               autocomplete="name" maxlength="80" required>
+                    </div>
+                </div>
+
+                <div class="signup-field">
+                    <label for="register-email">Email Address</label>
+                    <div class="signup-input-wrap">
+                        <svg class="signup-field-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="14" rx="2"/>
+                            <path d="m4 7 8 6 8-6"/>
+                        </svg>
+                        <input id="register-email" name="email" type="email" placeholder="Enter your email address"
+                               autocomplete="email" maxlength="120" required>
+                    </div>
+                </div>
+
+                <div class="signup-field">
+                    <label for="register-password">Create Password</label>
+                    <div class="signup-input-wrap">
+                        <svg class="signup-field-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="4" y="10" width="16" height="11" rx="2"/>
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>
+                        </svg>
+                        <input id="register-password" name="password" type="password" placeholder="Create a password"
+                               autocomplete="new-password" minlength="8" required>
+                        <button class="signup-password-toggle" type="button" aria-label="Show password"
+                                aria-controls="register-password" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                                <path class="signup-eye-slash" d="m3 3 18 18"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <small class="signup-field-note">Use at least 8 characters.</small>
+                </div>
+
+                <div class="signup-field">
+                    <label for="register-confirm-password">Confirm Password</label>
+                    <div class="signup-input-wrap">
+                        <svg class="signup-field-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="4" y="10" width="16" height="11" rx="2"/>
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>
+                        </svg>
+                        <input id="register-confirm-password" name="confirm_password" type="password"
+                               placeholder="Re-enter your password" autocomplete="new-password" required>
+                        <button class="signup-password-toggle" type="button" aria-label="Show password"
+                                aria-controls="register-confirm-password" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                                <path class="signup-eye-slash" d="m3 3 18 18"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button class="signup-submit" type="submit">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M19 8v6m-3-3h6"/>
+                    </svg>
+                    <span>Create Account</span>
+                </button>
+            </form>
+
+            <p class="signup-login-link">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+        </section>
+    </main>
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", function () {
+                navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}")
+                    .catch(function (error) {
+                        console.warn("Service worker registration failed:", error);
+                    });
+            });
+        }
+    </script>
 </body>
 </html>

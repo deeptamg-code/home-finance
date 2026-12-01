@@ -1,121 +1,138 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ page_title|default("Add Income") }} | Home Finance</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <title>{{ page_title|default("Add Income") }} | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
 </head>
+<body class="app-shell is-authenticated page-income-form">
+    {% include "partials/sidebar.html" %}
 
-<body class="page-income-add">
+    <main class="app-content finance-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span>
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('income.index') }}">Income</a>
+                <span aria-hidden="true">/</span>
+                <strong>{{ "Edit" if income else "Add" }}</strong>
+            </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
 
-    <nav class="navbar">
-        <a href="{{ url_for('main.dashboard') }}">
-            <img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance</strong>
-        </a>
-    </nav>
-
-    <main class="container">
-
-        <div class="form-card">
-
-            <h1>{{ page_title|default("Add Income") }}</h1>
-            <p>Enter your income information below.</p>
-
+        <div class="finance-content">
             {% with messages = get_flashed_messages(with_categories=true) %}
-                {% for category, message in messages %}
-                    <div class="message {{ category }}">{{ message }}</div>
-                {% endfor %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
             {% endwith %}
 
-            {% set selected_category = request.form.get(
-                'category_id',
-                income.category_id if income else ''
-            ) %}
+            <div class="finance-form-layout">
+                <section class="finance-form-intro">
+                    <p class="finance-eyebrow">{{ "REFINE YOUR RECORD" if income else "BUILD YOUR FINANCIAL PICTURE" }}</p>
+                    <h1>{{ page_title|default("Add Income") }}</h1>
+                    <p class="finance-form-lead">
+                        {{ "Update the details so your income history stays accurate." if income else "Record your earnings and keep your financial picture up to date." }}
+                    </p>
 
-            <form method="POST"
-                  action="{{ url_for('income.edit', income_id=income.id) if income else url_for('income.add') }}">
+                    <div class="finance-illustration" aria-hidden="true">
+                        <div class="finance-illustration-orbit"></div>
+                        <div class="finance-illustration-bars"><i></i><i></i><i></i><i></i><i></i></div>
+                        <div class="finance-illustration-coin">¥</div>
+                        <svg viewBox="0 0 300 90"><path d="M12 72 77 57l45 8 53-32 48 10 65-31"/></svg>
+                    </div>
 
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <ul class="finance-benefits">
+                        <li><span aria-hidden="true">↗</span> Track your income over time</li>
+                        <li><span aria-hidden="true">◈</span> Understand your income sources</li>
+                        <li><span aria-hidden="true">◎</span> Keep your financial plan current</li>
+                    </ul>
+                </section>
 
-                <div class="form-group">
-                    <label for="title">Income Title</label>
-                    <input
-                        type="text"
-                        id="title"
-                        name="title"
-                        value="{{ request.form.get('title', income.title if income else '') }}"
-                        placeholder="e.g. Monthly Salary"
-                        required
-                    >
-                </div>
+                <section class="finance-form-card" aria-labelledby="finance-form-title">
+                    <div class="finance-form-card-heading">
+                        <span class="finance-form-crown" aria-hidden="true">{{ "✦" if income else "♛" }}</span>
+                        <p class="finance-panel-kicker">{{ "INCOME RECORD" if income else "NEW INCOME ENTRY" }}</p>
+                        <h2 id="finance-form-title">{{ page_title|default("Add Income") }}</h2>
+                        <p>{{ "Update the fields below and save your changes." if income else "Enter the details below to record your earnings." }}</p>
+                    </div>
 
-                <div class="form-group">
-                    <label for="category_id">Category</label>
-                    <select id="category_id" name="category_id" required>
-                        <option value="">Select a category</option>
+                    {% set selected_category = request.form.get(
+                        'category_id',
+                        income.category_id if income else ''
+                    ) %}
 
-                        {% for category in categories %}
-                            <option
-                                value="{{ category.id }}"
-                                {% if selected_category|string == category.id|string %}selected{% endif %}
-                            >
-                                {{ category.name }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
+                    <form class="finance-entry-form" method="POST"
+                          action="{{ url_for('income.edit', income_id=income.id) if income else url_for('income.add') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                <div class="form-group">
-                    <label for="amount">Amount (JPY)</label>
-                    <input
-                        type="number"
-                        id="amount"
-                        name="amount"
-                        min="0.01"
-                        step="0.01"
-                        value="{{ request.form.get('amount', income.amount if income else '') }}"
-                        placeholder="e.g. 200000"
-                        required
-                    >
-                </div>
+                        <div class="finance-field-grid">
+                            <div class="finance-field">
+                                <label for="amount">Amount <span>(JPY)</span></label>
+                                <div class="finance-input-wrap">
+                                    <span class="finance-input-prefix" aria-hidden="true">¥</span>
+                                    <input type="number" id="amount" name="amount" min="0.01" step="0.01"
+                                           value="{{ request.form.get('amount', income.amount if income else '') }}"
+                                           placeholder="e.g. 200000" required>
+                                </div>
+                            </div>
 
-                <div class="form-group">
-                    <label for="income_date">Income Date</label>
-                    <input
-                        type="date"
-                        id="income_date"
-                        name="income_date"
-                        value="{{ request.form.get('income_date', income.income_date.isoformat() if income else '') }}"
-                        required
-                    >
-                </div>
+                            <div class="finance-field">
+                                <label for="income_date">Income date</label>
+                                <input type="date" id="income_date" name="income_date"
+                                       value="{{ request.form.get('income_date', income.income_date.isoformat() if income else today.isoformat()) }}"
+                                       required>
+                            </div>
 
-                <div class="form-group">
-                    <label for="note">Note (Optional)</label>
-                    <textarea
-                        id="note"
-                        name="note"
-                        placeholder="Additional information..."
-                    >{{ request.form.get('note', income.note if income and income.note else '') }}</textarea>
-                </div>
+                            <div class="finance-field">
+                                <label for="category_id">Category <span>/ source</span></label>
+                                <select id="category_id" name="category_id" required>
+                                    <option value="">Choose a category</option>
+                                    {% for category in categories %}
+                                        <option value="{{ category.id }}"
+                                            {% if selected_category|string == category.id|string %}selected{% endif %}>
+                                            {{ category.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
 
-                <div class="actions">
-                    <button type="submit" class="button">
-                        {{ submit_label|default("Save Income") }}
-                    </button>
+                            <div class="finance-field">
+                                <label for="title">Income description</label>
+                                <input type="text" id="title" name="title" maxlength="150"
+                                       value="{{ request.form.get('title', income.title if income else '') }}"
+                                       placeholder="e.g. Monthly salary" required>
+                            </div>
 
-                    <a href="{{ url_for('income.index') }}" class="button cancel">
-                        Cancel
-                    </a>
-                </div>
+                            <div class="finance-field finance-field-wide">
+                                <label for="note">Note <span>(optional)</span></label>
+                                <textarea id="note" name="note" rows="3" placeholder="Add any useful details...">{{ request.form.get('note', income.note if income and income.note else '') }}</textarea>
+                            </div>
+                        </div>
 
-            </form>
-
+                        <div class="finance-form-actions">
+                            <button class="finance-primary-button finance-submit-button" type="submit">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4Zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm3-10H5V5h10v4Z"/></svg>
+                                {{ submit_label|default("Add Income") }}
+                            </button>
+                            <a class="finance-secondary-button" href="{{ url_for('income.index') }}">
+                                <span aria-hidden="true">←</span> Back to Income
+                            </a>
+                        </div>
+                    </form>
+                </section>
+            </div>
         </div>
-
     </main>
-
 </body>
 </html>

@@ -1,10 +1,13 @@
 
+import calendar
 from datetime import date
 from calendar import monthrange
+from collections import defaultdict
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
-from flask import render_template, request, redirect, url_for, flash
+from flask import abort, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
+from sqlalchemy.orm import selectinload
 
 from app.extensions import db
 from app.routes import loans_bp
@@ -106,23 +109,438 @@ def loan_has_financial_history(loan):
     return has_payments or has_interest_accruals
 
 
+def get_loan_metrics(loan, today=None):
+    today = today or date.today()
+    payments = loan.payments
+    principal_paid = sum(
+        (Decimal(str(payment.principal_paid or 0)) for payment in payments),
+        Decimal("0")
+    )
+    interest_paid = sum(
+        (Decimal(str(payment.interest_paid or 0)) for payment in payments),
+        Decimal("0")
+    )
+    principal_amount = Decimal(str(loan.principal_amount or 0))
+    principal_remaining = max(
+        principal_amount - principal_paid,
+        Decimal("0")
+    )
+    installment_balances = {}
+
+    if loan.repayment_method == "four_installments":
+        total_interest = Decimal("0")
+        interest_remaining = Decimal("0")
+        for installment in loan.installments:
+            installment_payments = [
+                payment for payment in payments
+                if payment.installment_id == installment.id
+            ]
+            installment_principal_paid = sum(
+                (
+                    Decimal(str(payment.principal_paid or 0))
+                    for payment in installment_payments
+                ),
+                Decimal("0")
+            )
+            installment_interest_paid = sum(
+                (
+                    Decimal(str(payment.interest_paid or 0))
+                    for payment in installment_payments
+                ),
+                Decimal("0")
+            )
+            principal_due = Decimal(str(installment.principal_due or 0))
+            interest_due = Decimal(str(installment.interest_due or 0))
+            remaining_principal = max(
+                principal_due - installment_principal_paid,
+                Decimal("0")
+            )
+            remaining_interest = max(
+                interest_due - installment_interest_paid,
+                Decimal("0")
+            )
+            remaining_total = remaining_principal + remaining_interest
+            total_interest += interest_due
+            interest_remaining += remaining_interest
+            installment_balances[installment.id] = {
+                "remaining_principal": remaining_principal,
+                "remaining_interest": remaining_interest,
+                "remaining_total": remaining_total,
+            }
+
+        interest_ytd = sum(
+            (
+                Decimal(str(installment.interest_due or 0))
+                for installment in loan.installments
+                if installment.due_date.year == today.year
+                and installment.due_date <= today
+            ),
+            Decimal("0")
+        )
+    else:
+        total_interest = sum(
+            (
+                Decimal(str(accrual.interest_amount or 0))
+                for accrual in loan.interest_accruals
+            ),
+            Decimal("0")
+        )
+        interest_remaining = max(
+            total_interest - interest_paid,
+            Decimal("0")
+        )
+        interest_ytd = sum(
+            (
+                Decimal(str(accrual.interest_amount or 0))
+                for accrual in loan.interest_accruals
+                if accrual.period_start.year == today.year
+                and accrual.period_start <= today
+            ),
+            Decimal("0")
+        )
+
+    unpaid_installments = [
+        installment for installment in loan.installments
+        if installment_balances.get(installment.id, {}).get(
+            "remaining_total", Decimal("0")
+        ) > 0
+    ]
+    next_installment = min(
+        unpaid_installments,
+        key=lambda installment: (installment.due_date, installment.installment_number),
+        default=None
+    )
+
+    return {
+        "principal_paid": principal_paid,
+        "interest_paid": interest_paid,
+        "principal_remaining": principal_remaining,
+        "interest_total": total_interest,
+        "interest_remaining": interest_remaining,
+        "total_paid": principal_paid + interest_paid,
+        "outstanding_balance": principal_remaining + interest_remaining,
+        "interest_ytd": interest_ytd,
+        "installment_balances": installment_balances,
+        "unpaid_installments": unpaid_installments,
+        "next_installment": next_installment,
+        "next_payment_amount": (
+            installment_balances[next_installment.id]["remaining_total"]
+            if next_installment else Decimal("0")
+        ),
+    }
+
+
+def build_loan_overview(loans, today):
+    loan_rows = [
+        {"loan": loan, **get_loan_metrics(loan, today)}
+        for loan in loans
+    ]
+    borrowed_rows = [
+        row for row in loan_rows
+        if row["loan"].direction == "borrowed"
+    ]
+    total_borrowed = sum(
+        (row["principal_remaining"] for row in borrowed_rows),
+        Decimal("0")
+    )
+    total_lent = sum(
+        (
+            row["principal_remaining"]
+            for row in loan_rows
+            if row["loan"].direction == "lent"
+        ),
+        Decimal("0")
+    )
+    total_outstanding = sum(
+        (row["outstanding_balance"] for row in borrowed_rows),
+        Decimal("0")
+    )
+    monthly_installment = sum(
+        (
+            row["next_payment_amount"]
+            for row in borrowed_rows
+            if row["loan"].is_active
+        ),
+        Decimal("0")
+    )
+    total_interest_ytd = sum(
+        (row["interest_ytd"] for row in borrowed_rows),
+        Decimal("0")
+    )
+
+    upcoming_payments = []
+    all_unpaid_payments = []
+    overdue_count = 0
+    for row in borrowed_rows:
+        if not row["loan"].is_active:
+            continue
+        for installment in row["unpaid_installments"]:
+            amount = row["installment_balances"][installment.id]["remaining_total"]
+            payment = {
+                "loan": row["loan"],
+                "installment": installment,
+                "amount": amount,
+            }
+            all_unpaid_payments.append(payment)
+            if installment.due_date < today:
+                overdue_count += 1
+            else:
+                upcoming_payments.append(payment)
+
+    upcoming_payments.sort(
+        key=lambda item: (
+            item["installment"].due_date,
+            item["loan"].id,
+            item["installment"].installment_number
+        )
+    )
+    next_payment_date = min(
+        (
+            item["installment"].due_date
+            for item in all_unpaid_payments
+        ),
+        default=None
+    )
+
+    category_totals = defaultdict(lambda: Decimal("0"))
+    for row in borrowed_rows:
+        category_totals[row["loan"].loan_type] += row["principal_remaining"]
+
+    palette = {
+        "personal": "#2583f7",
+        "bank": "#24c88b",
+        "finance": "#b477ed",
+    }
+    category_breakdown = []
+    gradient_segments = []
+    gradient_position = Decimal("0")
+    if total_borrowed > 0:
+        for loan_type, amount in sorted(
+            category_totals.items(),
+            key=lambda item: item[1],
+            reverse=True
+        ):
+            if amount <= 0:
+                continue
+            percentage = amount / total_borrowed * Decimal("100")
+            next_position = gradient_position + percentage
+            color = palette[loan_type]
+            category_breakdown.append({
+                "name": loan_type.title(),
+                "amount": amount,
+                "percentage": round(float(percentage), 1),
+                "color": color,
+            })
+            gradient_segments.append(
+                f"{color} {gradient_position:.2f}% {next_position:.2f}%"
+            )
+            gradient_position = next_position
+
+    category_gradient = (
+        "conic-gradient(" + ", ".join(gradient_segments) + ")"
+        if gradient_segments
+        else "conic-gradient(#25303c 0% 100%)"
+    )
+
+    month_index = today.year * 12 + today.month - 1
+    first_month_index = min(
+        (
+            row["loan"].loan_date.year * 12 + row["loan"].loan_date.month - 1
+            for row in borrowed_rows
+        ),
+        default=month_index - 11
+    )
+    first_month_index = min(first_month_index, month_index - 11)
+    trend_all = []
+    for current_index in range(first_month_index, month_index + 1):
+        year, month_offset = divmod(current_index, 12)
+        month = month_offset + 1
+        month_end = min(
+            date(year, month, monthrange(year, month)[1]),
+            today
+        )
+        balance = Decimal("0")
+        for row in borrowed_rows:
+            loan = row["loan"]
+            if loan.loan_date > month_end:
+                continue
+            paid_before = sum(
+                (
+                    Decimal(str(payment.principal_paid or 0))
+                    for payment in loan.payments
+                    if payment.payment_date <= month_end
+                ),
+                Decimal("0")
+            )
+            balance += max(
+                Decimal(str(loan.principal_amount or 0)) - paid_before,
+                Decimal("0")
+            )
+        trend_all.append({
+            "label": calendar.month_abbr[month],
+            "month": month,
+            "year": year,
+            "amount": balance,
+        })
+
+    trend = trend_all[-12:]
+    chart_top = 18
+    chart_bottom = 178
+    chart_left = 42
+    chart_right = 784
+    chart_maximum = max(
+        (item["amount"] for item in trend),
+        default=Decimal("0")
+    )
+    chart_maximum = max(chart_maximum, Decimal("1"))
+    chart_points = []
+    for index, item in enumerate(trend):
+        x = chart_left + (
+            (chart_right - chart_left) * index / (len(trend) - 1)
+        )
+        y = chart_bottom - (
+            float(item["amount"] / chart_maximum)
+            * (chart_bottom - chart_top)
+        )
+        chart_points.append({
+            **item,
+            "x": round(x, 2),
+            "y": round(y, 2),
+        })
+    trend_line = " ".join(
+        f'{point["x"]},{point["y"]}' for point in chart_points
+    )
+    trend_area = (
+        f'M {chart_points[0]["x"]},{chart_bottom} '
+        f'L {trend_line.replace(" ", " L ")} '
+        f'L {chart_points[-1]["x"]},{chart_bottom} Z'
+    )
+
+    return {
+        "loan_rows": loan_rows,
+        "total_borrowed": total_borrowed,
+        "total_lent": total_lent,
+        "total_outstanding": total_outstanding,
+        "monthly_installment": monthly_installment,
+        "total_interest_ytd": total_interest_ytd,
+        "active_loan_count": sum(
+            1 for loan in loans if loan.is_active
+        ),
+        "upcoming_payments": upcoming_payments[:4],
+        "next_payment_date": next_payment_date,
+        "overdue_count": overdue_count,
+        "category_breakdown": category_breakdown,
+        "category_gradient": category_gradient,
+        "trend": chart_points,
+        "trend_all": [
+            {
+                "label": item["label"],
+                "month": item["month"],
+                "year": item["year"],
+                "amount": float(item["amount"]),
+            }
+            for item in trend_all
+        ],
+        "trend_line": trend_line,
+        "trend_area": trend_area,
+        "today": today,
+    }
+
+
+def get_user_loans():
+    return (
+        Loan.query
+        .options(
+            selectinload(Loan.installments),
+            selectinload(Loan.payments),
+            selectinload(Loan.interest_accruals),
+        )
+        .filter_by(user_id=current_user.id)
+        .order_by(Loan.loan_date.desc(), Loan.id.desc())
+        .all()
+    )
+
+
 # --------------------------------------------------
 # Loan List
 # --------------------------------------------------
 @loans_bp.route("/")
 @login_required
 def index():
-
-    loans = (
-        Loan.query
-        .filter_by(user_id=current_user.id)
-        .order_by(Loan.loan_date.desc(), Loan.id.desc())
-        .all()
-    )
+    loans = get_user_loans()
+    overview = build_loan_overview(loans, date.today())
 
     return render_template(
         "loans/index.html",
-        loans=loans
+        loans=loans,
+        **overview
+    )
+
+
+@loans_bp.route("/type/<loan_type>")
+@login_required
+def by_type(loan_type):
+    if loan_type not in {"personal", "bank", "finance"}:
+        abort(404)
+
+    all_loans = get_user_loans()
+    loans = [
+        loan for loan in all_loans
+        if loan.loan_type == loan_type
+    ]
+    overview = build_loan_overview(loans, date.today())
+
+    return render_template(
+        "loans/type_index.html",
+        loans=loans,
+        loan_type=loan_type,
+        loan_title=f"{loan_type.title()} Loans",
+        loan_subtitle=(
+            "Individuals: borrowed and lent money"
+            if loan_type == "personal"
+            else f"Manage your {loan_type} loans"
+        ),
+        **overview
+    )
+
+
+@loans_bp.route("/bank-finance")
+@login_required
+def bank_finance():
+    loans = [
+        loan for loan in get_user_loans()
+        if loan.loan_type in {"bank", "finance"}
+    ]
+    overview = build_loan_overview(loans, date.today())
+    return render_template(
+        "loans/type_index.html",
+        loans=loans,
+        loan_type="bank-finance",
+        loan_title="Bank & Finance Loans",
+        loan_subtitle="Manage your bank and finance loans",
+        **overview
+    )
+
+
+@loans_bp.route("/<int:loan_id>/details")
+@login_required
+def details(loan_id):
+    loan = Loan.query.options(
+        selectinload(Loan.installments),
+        selectinload(Loan.payments),
+        selectinload(Loan.interest_accruals),
+    ).filter_by(
+        id=loan_id,
+        user_id=current_user.id
+    ).first_or_404()
+    metrics = get_loan_metrics(loan)
+    next_installment = metrics["next_installment"]
+    return render_template(
+        "loans/details.html",
+        loan=loan,
+        metrics=metrics,
+        next_installment=next_installment,
+        today=date.today(),
     )
 
 
@@ -132,18 +550,19 @@ def index():
 @loans_bp.route("/<int:loan_id>/schedule")
 @login_required
 def schedule(loan_id):
-
-    loan = Loan.query.filter_by(
+    loan = Loan.query.options(
+        selectinload(Loan.installments),
+        selectinload(Loan.payments),
+        selectinload(Loan.interest_accruals),
+    ).filter_by(
         id=loan_id,
         user_id=current_user.id
     ).first_or_404()
-
-    installments = (
-        LoanInstallment.query
-        .filter_by(loan_id=loan.id)
-        .order_by(LoanInstallment.installment_number)
-        .all()
+    installments = sorted(
+        loan.installments,
+        key=lambda item: item.installment_number
     )
+    metrics = get_loan_metrics(loan)
 
     total_principal = sum(
         (item.principal_due for item in installments),
@@ -163,7 +582,9 @@ def schedule(loan_id):
         installments=installments,
         total_principal=total_principal,
         total_interest=total_interest,
-        total_due=total_due
+        total_due=total_due,
+        metrics=metrics,
+        today=date.today(),
     )
 
 
@@ -309,7 +730,12 @@ def add():
 
         return redirect(url_for("loans.index"))
 
-    return render_template("loans/add.html")
+    return render_template(
+        "loans/add.html",
+        loan=None,
+        today=date.today(),
+        terms_locked=False,
+    )
 
 
 # --------------------------------------------------
@@ -515,7 +941,8 @@ def edit(loan_id):
     return render_template(
         "loans/edit.html",
         loan=loan,
-        terms_locked=terms_locked
+        terms_locked=terms_locked,
+        today=date.today(),
     )
 
 

@@ -1,109 +1,129 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add Savings Goal | Home Finance</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>{{ "Edit Savings Goal" if goal else "Add Savings Goal" }} | KD Home Finance</title>
+
+    <meta name="theme-color" content="#080c12">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
 </head>
 
-<body class="page-savings-add">
+<body class="app-shell is-authenticated page-savings-form">
+    {% include "partials/sidebar.html" %}
 
-    <nav class="navbar">
-        <h2><img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance</h2>
-    </nav>
+    <main class="app-content finance-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span>
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('savings.index') }}">Savings</a>
+                <span aria-hidden="true">/</span>
+                <strong>{{ "Edit goal" if goal else "New goal" }}</strong>
+            </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
 
-    <main class="container">
-
-        <section class="card">
-
-            <h1>Add Savings Goal</h1>
-            <p class="subtitle">
-                Create a goal and start managing your savings.
-            </p>
-
+        <div class="finance-content">
             {% with messages = get_flashed_messages(with_categories=true) %}
-                {% for category, message in messages %}
-                    <div class="flash {{ category }}">{{ message }}</div>
-                {% endfor %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                    {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                    </div>
+                {% endif %}
             {% endwith %}
 
-            <form method="POST">
+            <div class="finance-form-layout savings-form-layout">
+                <section class="finance-form-intro">
+                    <p class="finance-eyebrow">{{ "REFINE YOUR PLAN" if goal else "PLAN YOUR NEXT MILESTONE" }}</p>
+                    <h1>{{ "Edit Savings Goal" if goal else "Add Savings Goal" }}</h1>
+                    <p class="finance-form-lead">
+                        {{ "Update your target and keep your progress on track." if goal else "Give your future plans a name, a target, and a date to work toward." }}
+                    </p>
 
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="finance-illustration savings-illustration" aria-hidden="true">
+                        <div class="finance-illustration-orbit"></div>
+                        <div class="savings-piggy">¥</div>
+                        <div class="finance-illustration-bars"><i></i><i></i><i></i><i></i><i></i></div>
+                        <svg viewBox="0 0 300 90"><path d="M12 72 77 57l45 8 53-32 48 10 65-31"/></svg>
+                    </div>
 
-                <div class="form-group">
-                    <label for="name">Goal Name *</label>
-                    <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        placeholder="Example: Emergency Fund"
-                        value="{{ request.form.get('name', '') }}"
-                        maxlength="100"
-                        required
-                    >
-                </div>
+                    <ul class="finance-benefits">
+                        <li><span aria-hidden="true">◎</span> Set a goal you can track</li>
+                        <li><span aria-hidden="true">↗</span> Build your savings over time</li>
+                        <li><span aria-hidden="true">◇</span> Celebrate every milestone</li>
+                    </ul>
+                </section>
 
-                <div class="form-group">
-                    <label for="target_amount">Target Amount (JPY) *</label>
-                    <input
-                        type="number"
-                        id="target_amount"
-                        name="target_amount"
-                        placeholder="Example: 500000"
-                        min="0.01"
-                        step="0.01"
-                        value="{{ request.form.get('target_amount', '') }}"
-                        required
-                    >
-                    <span class="help-text">
-                        The total amount you want to save.
-                    </span>
-                </div>
+                <section class="finance-form-card" aria-labelledby="finance-form-title">
+                    <div class="finance-form-card-heading">
+                        <span class="finance-form-crown" aria-hidden="true">{{ "◎" if goal else "♙" }}</span>
+                        <p class="finance-panel-kicker">{{ "SAVINGS GOAL" if goal else "YOUR NEXT MILESTONE" }}</p>
+                        <h2 id="finance-form-title">{{ "Edit Savings Goal" if goal else "Add Savings Goal" }}</h2>
+                        <p>{{ "Update the details below to keep your plan current." if goal else "Set a target and start planning for what's next." }}</p>
+                    </div>
 
-                <div class="form-group">
-                    <label for="opening_balance">Opening Balance (JPY)</label>
-                    <input
-                        type="number"
-                        id="opening_balance"
-                        name="opening_balance"
-                        placeholder="Example: 10000"
-                        min="0"
-                        step="0.01"
-                        value="{{ request.form.get('opening_balance', '0') }}"
-                    >
-                    <span class="help-text">
-                        Money already saved before using this application. Enter 0 if none.
-                    </span>
-                </div>
+                    <form class="finance-entry-form" method="POST"
+                          action="{{ url_for('savings.edit', goal_id=goal.id) if goal else url_for('savings.add') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="finance-field-grid savings-field-grid">
+                            <div class="finance-field finance-field-wide">
+                                <label for="name">Goal name</label>
+                                <input type="text" id="name" name="name" maxlength="100"
+                                       value="{{ request.form.get('name', goal.name if goal else '') }}"
+                                       placeholder="e.g. New bike, holiday, emergency fund" required>
+                            </div>
+                            <div class="finance-field">
+                                <label for="target_amount">Target amount <span>(JPY)</span></label>
+                                <div class="finance-input-wrap">
+                                    <span class="finance-input-prefix" aria-hidden="true">¥</span>
+                                    <input type="number" id="target_amount" name="target_amount" min="0.01" step="0.01"
+                                           value="{{ request.form.get('target_amount', goal.target_amount if goal else '') }}"
+                                           placeholder="e.g. 100000" required>
+                                </div>
+                            </div>
+                            <div class="finance-field">
+                                <label for="target_date">Target date <span>(optional)</span></label>
+                                <input type="date" id="target_date" name="target_date"
+                                       value="{{ request.form.get('target_date', goal.target_date.isoformat() if goal and goal.target_date else '') }}">
+                            </div>
+                            <div class="finance-field finance-field-wide">
+                                <label for="opening_balance">Starting balance <span>(JPY, optional)</span></label>
+                                <div class="finance-input-wrap">
+                                    <span class="finance-input-prefix" aria-hidden="true">¥</span>
+                                    <input type="number" id="opening_balance" name="opening_balance" min="0" step="0.01"
+                                           value="{{ request.form.get('opening_balance', goal.opening_balance if goal else '') }}"
+                                           placeholder="0">
+                                </div>
+                            </div>
+                            <div class="finance-field finance-field-wide">
+                                <label for="description">Description <span>(optional)</span></label>
+                                <textarea id="description" name="description" rows="3"
+                                          placeholder="What are you saving for?">{{ request.form.get('description', goal.description if goal and goal.description else '') }}</textarea>
+                            </div>
+                        </div>
 
-                <div class="form-group">
-                    <label for="description">Description</label>
-                    <textarea
-                        id="description"
-                        name="description"
-                        placeholder="Describe why you are saving this money..."
-                    >{{ request.form.get('description', '') }}</textarea>
-                </div>
-
-                <div class="buttons">
-                    <button type="submit" class="button save-button">
-                        Create Savings Goal
-                    </button>
-
-                    <a href="{{ url_for('savings.index') }}"
-                       class="button cancel-button">
-                        Cancel
-                    </a>
-                </div>
-
-            </form>
-
-        </section>
-
+                        <div class="finance-form-actions">
+                            <button class="finance-primary-button finance-submit-button" type="submit">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4h4v2h-4v4h-2v-4H7v-2h4V7h2Z"/></svg>
+                                {{ "Update Savings Goal" if goal else "Create Savings Goal" }}
+                            </button>
+                            <a class="finance-secondary-button" href="{{ url_for('savings.index') }}">
+                                <span aria-hidden="true">←</span> Back to Savings
+                            </a>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
     </main>
-
 </body>
 </html>

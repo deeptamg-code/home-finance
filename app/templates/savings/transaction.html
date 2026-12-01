@@ -1,93 +1,165 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Savings Transaction | Home Finance</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <meta name="description" content="Record a deposit or withdrawal for your savings goal.">
+    <title>Savings Deposit / Withdrawal | KD Home Finance</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='savings-detail.css', v='savings-detail-v1') }}">
+    <script src="{{ url_for('static', filename='savings-detail.js', v='savings-detail-v1') }}" defer></script>
 </head>
+<body class="app-shell is-authenticated page-savings-transaction">
+    {% include "partials/sidebar.html" %}
 
-<body class="page-savings-transaction">
-
-    <nav class="navbar">
-        <h2><img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance</h2>
-    </nav>
-
-    <main class="container">
-
-        <section class="card">
-
-            <h1>Savings Transaction</h1>
-            <p>Goal: <strong>{{ goal.name }}</strong></p>
-
-            <div class="balance">
-                <span>Current Savings Balance</span>
-                <strong>¥{{ "{:,.0f}".format(current_balance) }}</strong>
+    <main class="app-content finance-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span>
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('savings.index') }}">Savings</a>
+                <span aria-hidden="true">/</span>
+                <strong>Deposit / Withdrawal</strong>
             </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
 
+        <div class="finance-content savings-detail-content">
             {% with messages = get_flashed_messages(with_categories=true) %}
-                {% for category, message in messages %}
-                    <div class="flash {{ category }}">{{ message }}</div>
-                {% endfor %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
             {% endwith %}
 
-            <form method="POST">
+            <div class="finance-form-layout savings-detail-layout savings-transaction-layout">
+                <section class="finance-form-intro savings-transaction-intro" aria-labelledby="transaction-intro-title">
+                    <p class="finance-eyebrow">SAVE WITH PURPOSE</p>
+                    <h1 id="transaction-intro-title">Savings Deposit /<br>Withdrawal</h1>
+                    <p class="finance-form-lead">Manage your savings balance with a deposit or withdrawal for your goals.</p>
 
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="finance-illustration savings-illustration savings-detail-illustration" aria-hidden="true">
+                        <div class="finance-illustration-orbit"></div>
+                        <div class="finance-illustration-bars"><i></i><i></i><i></i><i></i><i></i></div>
+                        <div class="savings-piggy">¥</div>
+                        <svg viewBox="0 0 300 90">
+                            <path d="M25 67 83 56l41 5 54-35 45 12 48-27"/>
+                        </svg>
+                    </div>
 
-                <div class="form-group">
-                    <label for="transaction_type">Transaction Type *</label>
-                    <select id="transaction_type" name="transaction_type" required>
-                        <option value="">Select transaction type</option>
-                        <option value="deposit"
-                            {% if request.form.get('transaction_type') == 'deposit' %}selected{% endif %}>
-                            Deposit
-                        </option>
-                        <option value="withdrawal"
-                            {% if request.form.get('transaction_type') == 'withdrawal' %}selected{% endif %}>
-                            Withdrawal
-                        </option>
-                    </select>
-                </div>
+                    <ul class="finance-benefits savings-detail-benefits">
+                        <li><span aria-hidden="true">↗</span> Grow your savings</li>
+                        <li><span aria-hidden="true">◎</span> Achieve your goals</li>
+                        <li><span aria-hidden="true">✓</span> Plan for the future</li>
+                        <li><span aria-hidden="true">◇</span> Build financial security</li>
+                    </ul>
+                </section>
 
-                <div class="form-group">
-                    <label for="amount">Amount (JPY) *</label>
-                    <input
-                        type="number"
-                        id="amount"
-                        name="amount"
-                        min="0.01"
-                        step="0.01"
-                        placeholder="Enter amount"
-                        value="{{ request.form.get('amount', '') }}"
-                        required
-                    >
-                </div>
+                <section class="finance-form-card savings-detail-card" aria-labelledby="transaction-form-title">
+                    <div class="finance-form-card-heading">
+                        <span class="finance-form-crown savings-detail-crown" aria-hidden="true">
+                            <svg viewBox="0 0 32 32"><path d="M5 11 11 16l5-9 5 9 6-5-3 15H8L5 11Z"/><path d="M9 29h14"/></svg>
+                        </span>
+                        <p class="finance-panel-kicker">YOUR SAVINGS ACTIVITY</p>
+                        <h2 id="transaction-form-title">Savings Deposit / Withdrawal</h2>
+                        <p>Deposit or withdraw from your savings goal</p>
+                    </div>
 
-                <div class="form-group">
-                    <label for="note">Note</label>
-                    <textarea
-                        id="note"
-                        name="note"
-                        placeholder="Optional transaction note"
-                    >{{ request.form.get('note', '') }}</textarea>
-                </div>
+                    <div class="savings-current-balance">
+                        <div>
+                            <span>Current balance</span>
+                            <strong>¥{{ "{:,.0f}".format(current_balance) }}</strong>
+                        </div>
+                        <span class="savings-balance-goal">{{ goal.name }}</span>
+                    </div>
 
-                <div class="buttons">
-                    <button type="submit">Save Transaction</button>
+                    <form class="finance-entry-form savings-transaction-form" method="POST"
+                          action="{{ url_for('savings.transaction', goal_id=goal.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                    <a href="{{ url_for('savings.index') }}"
-                       class="cancel">
-                        Cancel
+                        <div class="savings-transaction-fields">
+                            <div class="finance-field finance-field-wide">
+                                <label for="transaction-goal">Savings Goal</label>
+                                <select id="transaction-goal" data-savings-goal-switcher>
+                                    {% for savings_goal in goals %}
+                                        <option value="{{ url_for('savings.transaction', goal_id=savings_goal.id) }}"
+                                                {% if savings_goal.id == goal.id %}selected{% endif %}>
+                                            {{ savings_goal.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <fieldset class="finance-field finance-field-wide savings-type-field">
+                                <legend>Transaction Type</legend>
+                                <div class="savings-type-options">
+                                    <label class="savings-type-option">
+                                        <input type="radio" name="transaction_type" value="deposit" checked>
+                                        <span>
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+                                            Deposit
+                                        </span>
+                                    </label>
+                                    <label class="savings-type-option savings-withdraw-option">
+                                        <input type="radio" name="transaction_type" value="withdrawal">
+                                        <span>
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m6-6-6 6-6-6"/></svg>
+                                            Withdraw
+                                        </span>
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <div class="finance-field">
+                                <label for="amount">Amount <span>(JPY)</span></label>
+                                <div class="finance-input-wrap">
+                                    <span class="finance-input-prefix" aria-hidden="true">¥</span>
+                                    <input id="amount" type="number" name="amount" min="0.01" step="0.01"
+                                           placeholder="e.g. 10,000" required>
+                                </div>
+                            </div>
+
+                            <div class="finance-field">
+                                <label for="transaction-date">Date</label>
+                                <input id="transaction-date" type="date" name="transaction_date"
+                                       value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required>
+                            </div>
+
+                            <div class="finance-field finance-field-wide">
+                                <label for="note">Notes <span>(optional)</span></label>
+                                <textarea id="note" name="note" rows="2" placeholder="Add a note about this transaction"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="finance-form-actions savings-transaction-actions">
+                            <button class="finance-primary-button finance-submit-button" type="submit">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 3h13l4 4v14H3V3h1Zm3 0v6h10V3M7 21v-8h10v8M9 5h5"/>
+                                </svg>
+                                Save Transaction
+                            </button>
+                            <a class="finance-secondary-button" href="{{ url_for('savings.index') }}">
+                                <span aria-hidden="true">←</span> Back to Savings
+                            </a>
+                        </div>
+                    </form>
+
+                    <a class="savings-history-shortcut" href="{{ url_for('savings.history', goal_id=goal.id) }}">
+                        View this goal's transaction history <span aria-hidden="true">→</span>
                     </a>
-                </div>
-
-            </form>
-
-        </section>
-
+                </section>
+            </div>
+        </div>
     </main>
-
 </body>
 </html>

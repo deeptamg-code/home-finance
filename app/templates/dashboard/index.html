@@ -1,126 +1,191 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard{% endblock %}
+{% block title %}Dashboard | KD Home Finance{% endblock %}
 
 {% block content %}
-    <section class="page-intro" aria-labelledby="page-title">
-        <div>
-            <p class="eyebrow">Your money, in one place</p>
-            <h1 id="page-title">Welcome back, {{ current_user.username }}.</h1>
-            <p class="intro-copy">A clear view of your finances, whenever you need it.</p>
-        </div>
-
-        <div class="intro-actions" aria-label="Quick actions">
-            <a class="action-link" href="{{ url_for('income.add') }}">
-                <span class="action-plus" aria-hidden="true">+</span>
-                Add income
-            </a>
-            <a class="action-link primary" href="{{ url_for('expenses.add') }}">
-                <span class="action-plus" aria-hidden="true">+</span>
-                Add expense
-            </a>
-        </div>
-    </section>
-
-    <section aria-labelledby="overview-title">
-        <div class="section-heading">
-            <div>
-                <h2 id="overview-title">Financial overview</h2>
-                <p>Your current balances and spending this month</p>
+    <div class="dashboard">
+        <section class="wealth-banner" aria-labelledby="wealth-title">
+            <div class="wealth-emblem" aria-hidden="true">
+                <svg viewBox="0 0 100 100">
+                    <path class="emblem-wreath" d="M22 76C8 61 12 35 28 24M78 76c14-15 10-41-6-52M19 67l9-1m-12-9 10-3m-7-10 10 1m-5-13 9 5m40 30-9-1m12-9-10-3m7-10-10 1m5-13-9 5"/>
+                    <path d="m31 48 19-16 19 16M35 46v24h30V46M45 70V55h10v15M42 25l4-8 5 5 5-7 5 10"/>
+                </svg>
             </div>
-        </div>
-
-        <div class="summary-grid">
-            <article class="summary-card">
-                <div class="summary-card-top">
-                    <p class="summary-label">Total Account Balance</p>
-                    <span class="summary-icon account-icon" aria-hidden="true">&yen;</span>
-                </div>
-                <div class="summary-value">{{ cash_balance }}</div>
-                <p class="summary-note">Across all accounts</p>
-            </article>
-
-            <article class="summary-card">
-                <div class="summary-card-top">
-                    <p class="summary-label">Monthly Income</p>
-                    <span class="summary-icon income-icon" aria-hidden="true">&#8599;</span>
-                </div>
-                <div class="summary-value">{{ monthly_income }}</div>
-                <p class="summary-note income-note">Income received this month</p>
-            </article>
-
-            <article class="summary-card">
-                <div class="summary-card-top">
-                    <p class="summary-label">Monthly Expenses</p>
-                    <span class="summary-icon expense-icon" aria-hidden="true">&#8601;</span>
-                </div>
-                <div class="summary-value">{{ monthly_expenses }}</div>
-                <p class="summary-note expense-note">Expenses this month</p>
-            </article>
-
-            <article class="summary-card">
-                <div class="summary-card-top">
-                    <p class="summary-label">Total Loan Balance</p>
-                    <span class="summary-icon loan-icon" aria-hidden="true">&#9633;</span>
-                </div>
-                <div class="summary-value">{{ outstanding_borrowed_loans }}</div>
-                <p class="summary-note">Outstanding borrowed loans</p>
-            </article>
-        </div>
-    </section>
-
-    <div class="dashboard-panels">
-        <section class="dashboard-panel" aria-labelledby="cash-flow-title">
-            <div class="panel-header">
-                <div>
-                    <h2 id="cash-flow-title">Monthly Cash Flow</h2>
-                    <p>Income and expenses overview</p>
-                </div>
-                <span class="period-badge">This Month</span>
+            <div class="wealth-copy">
+                <p id="wealth-title">Total Available Wealth</p>
+                <strong>{{ total_available_wealth }}</strong>
+                <span>Cash balance + savings</span>
+                <span class="wealth-date">{{ today.strftime("%B %d, %Y") if today else "" }}</span>
             </div>
-
-            <div class="cashflow-list">
-                <div class="cashflow-item">
-                    <div class="cashflow-label">
-                        <span>Income</span>
-                        <strong class="income-amount">{{ monthly_income }}</strong>
-                    </div>
-                    <progress
-                        class="cashflow-progress income-progress"
-                        value="{{ monthly_income_amount }}"
-                        max="{{ cashflow_scale }}"
-                        aria-label="Income this month"
-                    ></progress>
-                </div>
-
-                <div class="cashflow-item">
-                    <div class="cashflow-label">
-                        <span>Expenses</span>
-                        <strong class="expense-amount">{{ monthly_expenses }}</strong>
-                    </div>
-                    <progress
-                        class="cashflow-progress expense-progress"
-                        value="{{ monthly_expenses_amount }}"
-                        max="{{ cashflow_scale }}"
-                        aria-label="Expenses this month"
-                    ></progress>
-                </div>
-
-                <div class="cashflow-item">
-                    <div class="cashflow-label">
-                        <span>Savings Allocation</span>
-                        <strong class="allocation-amount">{{ savings_allocation_display }}</strong>
-                    </div>
-                    <progress
-                        class="cashflow-progress allocation-progress"
-                        value="{{ monthly_savings_allocation }}"
-                        max="{{ cashflow_scale }}"
-                        aria-label="Savings allocated this month"
-                    ></progress>
-                </div>
-            </div>
+            <svg class="wealth-chart-art" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden="true">
+                <path class="wealth-chart-line" d="M8 104 64 92 116 96 165 73 216 79 269 52 319 46 378 9"/>
+                <path class="wealth-chart-arrow" d="m362 10 17-1-3 17"/>
+                <g class="wealth-chart-bars">
+                    <path d="M22 96h18v18H22zm43-9h18v27H65zm43 4h18v23h-18zm43-21h18v44h-18zm43 8h18v36h-18zm43-23h18v59h-18zm43-6h18v65h-18zm43-24h18v89h-18z"/>
+                </g>
+            </svg>
         </section>
 
-    </div>
+        <section class="dashboard-metrics" aria-label="Account balances">
+            <article class="metric-card">
+                <span class="metric-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2H5a2 2 0 0 0-2 2V6Zm0 4a2 2 0 0 1 2-2h16v12H5a2 2 0 0 1-2-2V10Zm14 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>
+                </span>
+                <div><p>Cash Balance</p><strong>{{ cash_balance }}</strong><small>Available cash</small></div>
+            </article>
+            <article class="metric-card">
+                <span class="metric-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.1-5L14 10h7V3l-3.7 3.7A8.9 8.9 0 0 0 12 3Zm-1 4h2v5.6l3.2 1.9-1 1.7-4.2-2.5V7Z"/></svg>
+                </span>
+                <div><p>Total Savings</p><strong>{{ total_savings }}</strong><small>{{ savings_goal_count }} savings goal{% if savings_goal_count != 1 %}s{% endif %}</small></div>
+            </article>
+            <article class="metric-card">
+                <span class="metric-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.2 3.4 9.5 8 11 4.6-1.5 8-5.8 8-11V5l-8-3Zm0 3 5 1.9V11c0 3.6-2.1 6.8-5 8-2.9-1.2-5-4.4-5-8V6.9L12 5Z"/></svg>
+                </span>
+                <div><p>Total Available Wealth</p><strong>{{ total_available_wealth }}</strong><small>Cash and savings combined</small></div>
+            </article>
+        </section>
 
+        <div class="dashboard-columns">
+            <section class="dashboard-panel monthly-panel" aria-labelledby="monthly-title">
+                <div class="panel-heading">
+                    <div>
+                        <span class="panel-kicker">Income and spending</span>
+                        <h2 id="monthly-title">Monthly Overview</h2>
+                    </div>
+                    <span class="panel-period">Last 6 months</span>
+                </div>
+                <div class="chart-legend" aria-label="Chart legend">
+                    <span><i class="legend-income"></i>Income</span>
+                    <span><i class="legend-expense"></i>Expenses</span>
+                </div>
+                <div class="monthly-chart" role="img" aria-label="Monthly income and expenses for the last six months">
+                    <div class="chart-y-labels" aria-hidden="true"><span>Higher</span><span>Lower</span></div>
+                    <div class="chart-plot">
+                        <div class="chart-grid-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                        <div class="chart-months">
+                            {% for month in monthly_chart %}
+                                <div class="chart-month">
+                                    <div class="chart-bars">
+                                        <span class="chart-bar chart-bar-income" style="--bar-height: {{ month.income_height }}%" title="Income: ¥{{ "{:,.0f}".format(month.income) }}"></span>
+                                        <span class="chart-bar chart-bar-expense" style="--bar-height: {{ month.expenses_height }}%" title="Expenses: ¥{{ "{:,.0f}".format(month.expenses) }}"></span>
+                                    </div>
+                                    <span class="chart-month-label">{{ month.label }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="monthly-totals">
+                    <span>Income this month <strong class="amount-positive">{{ monthly_income }}</strong></span>
+                    <span>Expenses this month <strong class="amount-negative">{{ monthly_expenses }}</strong></span>
+                </div>
+            </section>
+
+            <section class="dashboard-panel quick-actions-panel" aria-labelledby="actions-title">
+                <div class="panel-heading">
+                    <div><span class="panel-kicker">Shortcuts</span><h2 id="actions-title">Quick Actions</h2></div>
+                    <span class="quick-actions-spark" aria-hidden="true">✦</span>
+                </div>
+                <nav class="quick-actions" aria-label="Quick actions">
+                    <a href="{{ url_for('income.add') }}"><span class="quick-action-icon">+</span><span>Add Income</span><span class="quick-action-arrow">›</span></a>
+                    <a href="{{ url_for('expenses.add') }}"><span class="quick-action-icon">−</span><span>Add Expense</span><span class="quick-action-arrow">›</span></a>
+                    <a href="{{ url_for('savings.add') }}"><span class="quick-action-icon">◇</span><span>Add Savings Goal</span><span class="quick-action-arrow">›</span></a>
+                    <a href="{{ url_for('loans.add') }}"><span class="quick-action-icon">⌂</span><span>Add Loan</span><span class="quick-action-arrow">›</span></a>
+                </nav>
+            </section>
+        </div>
+
+        <div class="dashboard-columns dashboard-lower">
+            <section class="dashboard-panel transactions-panel" aria-labelledby="transactions-title">
+                <div class="panel-heading">
+                    <div><span class="panel-kicker">Your latest activity</span><h2 id="transactions-title">Recent Transactions</h2></div>
+                    <a class="panel-link" href="{{ url_for('reports.index') }}">View reports <span aria-hidden="true">→</span></a>
+                </div>
+                {% if recent_transactions %}
+                    <div class="transactions-table-wrap">
+                        <table class="transactions-table">
+                            <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col">Description</th></tr></thead>
+                            <tbody>
+                                {% for transaction in recent_transactions %}
+                                    <tr>
+                                        <td>{{ transaction.date.strftime("%b %d, %Y") }}</td>
+                                        <td><span class="transaction-type transaction-type-{{ transaction.type|lower }}">{{ transaction.type }}</span></td>
+                                        <td>{{ transaction.detail }}</td>
+                                        <td class="transaction-amount {{ transaction.amount_class }}">{{ transaction.amount }}</td>
+                                        <td>{{ transaction.description }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="dashboard-empty">
+                        <span aria-hidden="true">✦</span>
+                        <p>No transactions yet. Your recent activity will appear here.</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <div class="dashboard-side-panels">
+                <section class="dashboard-panel inspiration-panel" aria-label="Financial inspiration">
+                    <p>Financial freedom<br>is the key to a better life.</p>
+                    <span class="inspiration-divider" aria-hidden="true">
+                        <i></i>
+                        <svg viewBox="0 0 24 24"><path d="M3 19h18v2H3v-2Zm2-2 2-9 5 5 5-7 3 11H5Zm3-2h8l-1-5-3 4-3-3-1 4Z"/></svg>
+                        <i></i>
+                    </span>
+                    <svg class="inspiration-mountains" viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="dashboard-mountain-back" x1="0" x2="0" y1="0" y2="1">
+                                <stop offset="0" stop-color="#d89a39" stop-opacity=".28"/>
+                                <stop offset="1" stop-color="#7c4c1d" stop-opacity=".04"/>
+                            </linearGradient>
+                            <linearGradient id="dashboard-mountain-front" x1="0" x2="0" y1="0" y2="1">
+                                <stop offset="0" stop-color="#ffd36f" stop-opacity=".58"/>
+                                <stop offset="1" stop-color="#6f3b12" stop-opacity=".12"/>
+                            </linearGradient>
+                        </defs>
+                        <path fill="url(#dashboard-mountain-back)" d="m0 118 72-40 54 34 92-61 71 67 83-51 76 48 69-49 83 46v38H0z"/>
+                        <path fill="url(#dashboard-mountain-front)" d="m0 138 88-38 62 25 89-58 73 59 82-47 70 48 80-55 56 33v45H0z"/>
+                        <path fill="none" stroke="#f3bd56" stroke-opacity=".62" stroke-width="2" d="m0 138 88-38 62 25 89-58 73 59 82-47 70 48 80-55 56 33"/>
+                    </svg>
+                </section>
+
+                <section class="dashboard-panel savings-panel" aria-labelledby="savings-title">
+                    <div class="panel-heading">
+                        <div><span class="panel-kicker">Build your future</span><h2 id="savings-title">Savings Overview</h2></div>
+                        <a class="panel-link" href="{{ url_for('savings.index') }}">All goals <span aria-hidden="true">→</span></a>
+                    </div>
+                    {% if savings_goal_overview %}
+                        <div class="savings-goals">
+                            {% for goal in savings_goal_overview %}
+                                <div class="savings-goal">
+                                    <div class="savings-goal-heading"><strong>{{ goal.name }}</strong><span>{{ goal.balance }}</span></div>
+                                    <div class="goal-progress" role="progressbar" aria-label="{{ goal.name }} progress" aria-valuenow="{{ goal.progress|round|int }}" aria-valuemin="0" aria-valuemax="100">
+                                        <span style="width: {{ goal.progress }}%"></span>
+                                    </div>
+                                    <small>{{ goal.progress|round|int }}% of {{ goal.target }}</small>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="dashboard-empty dashboard-empty-compact">
+                            <p>Create a savings goal to start tracking your progress.</p>
+                            <a class="panel-link" href="{{ url_for('savings.add') }}">Create a goal →</a>
+                        </div>
+                    {% endif %}
+                </section>
+
+                <section class="dashboard-panel loan-panel" aria-labelledby="loan-title">
+                    <div class="loan-summary-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M3 21h18v-2h-2V9h2L12 3 3 9h2v10H3v2Zm4-2V9.8l5-3.3 5 3.3V19h-2v-6H9v6H7Z"/></svg>
+                    </div>
+                    <div class="loan-summary-copy"><span class="panel-kicker">Loan overview</span><strong>{{ outstanding_borrowed_loans }}</strong><small>{{ borrowed_loan_count }} active borrowed loan{% if borrowed_loan_count != 1 %}s{% endif %}</small></div>
+                    <a class="loan-open-link" href="{{ url_for('loans.index') }}" aria-label="View loans">→</a>
+                </section>
+            </div>
+        </div>
+    </div>
 {% endblock %}

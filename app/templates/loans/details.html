@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <title>Loan Details | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
+</head>
+<body class="app-shell is-authenticated page-loan-details">
+    {% include "partials/sidebar.html" %}
+
+    <main class="app-content finance-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span><span aria-hidden="true">/</span>
+                <a href="{{ url_for('loans.index') }}">Loans</a><span aria-hidden="true">/</span>
+                <strong>Loan details</strong>
+            </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
+
+        <div class="finance-content loan-content">
+            <section class="finance-heading loan-detail-heading" aria-labelledby="loan-details-title">
+                <div class="finance-heading-copy">
+                    <span class="finance-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><path d="M5 4h22v24H5V4Zm3 3v18h16V7H8Zm3 3h10v2H11v-2Zm0 5h10v2H11v-2Zm0 5h7v2h-7v-2Z"/></svg>
+                    </span>
+                    <div>
+                        <p class="finance-eyebrow">{{ loan.loan_type|upper }} LOAN · {{ loan.direction|upper }}</p>
+                        <h1 id="loan-details-title">{{ loan.counterparty }}</h1>
+                        <p class="finance-subtitle">Loan #{{ loan.id }} · Started {{ loan.loan_date.strftime('%d %b %Y') }}</p>
+                    </div>
+                </div>
+                <div class="loan-detail-heading-actions">
+                    <a class="finance-secondary-button" href="{{ url_for('loans.index') }}">← All Loans</a>
+                    <a class="finance-primary-button" href="{{ url_for('loans.edit', loan_id=loan.id) }}">Edit details</a>
+                </div>
+            </section>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="finance-stat-grid loan-detail-stat-grid" aria-label="Loan totals">
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-blue" aria-hidden="true">¥</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Original Principal</span>
+                        <strong>¥{{ "{:,.0f}".format(loan.principal_amount) }}</strong>
+                        <small class="finance-stat-muted">Original loan amount</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-gold" aria-hidden="true">◈</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Outstanding Balance</span>
+                        <strong>¥{{ "{:,.0f}".format(metrics.outstanding_balance) }}</strong>
+                        <small class="finance-stat-muted">Remaining principal and interest</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-green" aria-hidden="true">✓</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Total Paid</span>
+                        <strong>¥{{ "{:,.0f}".format(metrics.total_paid) }}</strong>
+                        <small class="finance-stat-muted">Principal plus interest</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-purple" aria-hidden="true">%</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Interest Rate</span>
+                        <strong>{{ loan.monthly_interest_rate }}%</strong>
+                        <small class="finance-stat-muted">Per month</small>
+                    </div>
+                </article>
+            </section>
+
+            <section class="loan-detail-grid" aria-label="Loan information and next payment">
+                <article class="finance-panel loan-detail-main">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-panel-kicker">ACCOUNT SUMMARY</p>
+                            <h2>Loan Information</h2>
+                        </div>
+                        <span class="loan-status-pill {{ 'loan-status-active' if loan.is_active else 'loan-status-complete' }}">{{ "Active" if loan.is_active else "Completed" }}</span>
+                    </div>
+
+                    <dl class="loan-detail-list">
+                        <div><dt>Loan type</dt><dd><span class="loan-type-pill loan-type-{{ loan.loan_type }}">{{ loan.loan_type|title }}</span></dd></div>
+                        <div><dt>Direction</dt><dd>{{ "Borrowed" if loan.direction == "borrowed" else "Lent" }}</dd></div>
+                        <div><dt>Repayment method</dt><dd>{{ "Flexible" if loan.repayment_method == "flexible" else "Four installments" }}</dd></div>
+                        <div><dt>Loan date</dt><dd>{{ loan.loan_date.strftime('%d %b %Y') }}</dd></div>
+                        {% if loan.first_due_date %}
+                            <div><dt>First installment</dt><dd>{{ loan.first_due_date.strftime('%d %b %Y') }}</dd></div>
+                        {% endif %}
+                        <div><dt>Interest accrued</dt><dd>¥{{ "{:,.0f}".format(metrics.interest_total) }}</dd></div>
+                    </dl>
+
+                    <div class="loan-progress-block">
+                        <div class="loan-progress-label">
+                            <span>Principal repaid</span>
+                            <strong>¥{{ "{:,.0f}".format(metrics.principal_paid) }} <small>of ¥{{ "{:,.0f}".format(loan.principal_amount) }}</small></strong>
+                        </div>
+                        {% set principal_percent = (metrics.principal_paid / loan.principal_amount * 100) if loan.principal_amount else 0 %}
+                        <div class="loan-progress-track" role="progressbar" aria-label="Principal repaid"
+                             aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [principal_percent, 100]|min|round|int }}">
+                            <span style="width: {{ [principal_percent, 100]|min }}%"></span>
+                        </div>
+                        <small class="loan-progress-foot">{{ [principal_percent, 100]|min|round(1) }}% of original principal repaid</small>
+                    </div>
+                    {% if loan.note %}
+                        <div class="loan-note-box">
+                            <span>Note</span>
+                            <p>{{ loan.note }}</p>
+                        </div>
+                    {% endif %}
+                </article>
+
+                <aside class="finance-panel loan-next-payment-panel">
+                    <p class="finance-panel-kicker">REPAYMENT OVERVIEW</p>
+                    <span class="loan-next-payment-art" aria-hidden="true">¥</span>
+                    <h2>{{ "Next Installment" if loan.repayment_method == "four_installments" else "Flexible Repayment" }}</h2>
+                    {% if loan.repayment_method == "four_installments" and next_installment %}
+                        {% set installment_balance = metrics.installment_balances[next_installment.id] %}
+                        <strong class="loan-next-payment-amount">¥{{ "{:,.0f}".format(installment_balance.remaining_total) }}</strong>
+                        <span class="loan-next-payment-date">
+                            {{ next_installment.due_date.strftime('%d %b %Y') }}
+                            {% if next_installment.due_date < today %}<i class="loan-overdue-label">OVERDUE</i>{% endif %}
+                        </span>
+                        <p>Installment {{ next_installment.installment_number }} of {{ loan.installment_count }} · includes remaining principal and interest.</p>
+                    {% elif loan.repayment_method == "four_installments" %}
+                        <strong class="loan-next-payment-amount">All paid</strong>
+                        <span class="loan-next-payment-date">No installments remaining</span>
+                        <p>Your scheduled installments are fully settled.</p>
+                    {% else %}
+                        <strong class="loan-next-payment-amount">No fixed schedule</strong>
+                        <span class="loan-next-payment-date">Interest-first allocation</span>
+                        <p>Payments are applied to accrued interest first, then principal.</p>
+                    {% endif %}
+                    <div class="loan-detail-actions">
+                        {% if loan.is_active %}
+                            <a class="finance-primary-button" href="{{ url_for('loans.add_payment', loan_id=loan.id) }}">Record payment</a>
+                        {% endif %}
+                        <a class="finance-secondary-button" href="{{ url_for('loans.payments', loan_id=loan.id) }}">Payment history</a>
+                        {% if loan.repayment_method == "four_installments" %}
+                            <a class="finance-secondary-button" href="{{ url_for('loans.schedule', loan_id=loan.id) }}">Repayment schedule</a>
+                        {% endif %}
+                        {% if not loan.payments and not loan.interest_accruals %}
+                            <form method="POST" action="{{ url_for('loans.delete', loan_id=loan.id) }}" onsubmit="return confirm('Delete this loan? This action cannot be undone.');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="finance-secondary-button loan-delete-button" type="submit">Delete loan</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </aside>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

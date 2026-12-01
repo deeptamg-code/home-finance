@@ -40,7 +40,6 @@ class User(UserMixin,db.Model):
         return f"<User {self.username}>"
 
 
-
 class FinancialSettings(db.Model):
     __tablename__ = "financial_settings"
 
@@ -605,6 +604,11 @@ class SavingsGoal(db.Model):
         db.Numeric(15, 2),
         nullable=False,
         default=0
+    )
+
+    target_date = db.Column(
+        db.Date,
+        nullable=True
     )
 
     description = db.Column(

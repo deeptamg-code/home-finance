@@ -1,225 +1,192 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Add Loan | Home Finance</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <title>{{ "Edit Loan" if loan else "Add Loan" }} | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
 </head>
+<body class="app-shell is-authenticated">
+    {% include "partials/sidebar.html" %}
 
-<body class="page-loans-add">
+    <main class="app-content finance-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span>
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('loans.index') }}">Loans</a>
+                <span aria-hidden="true">/</span>
+                <strong>{{ "Edit Loan" if loan else "Add Loan" }}</strong>
+            </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
 
-    <div class="navbar">
-        <strong><img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance — Loan Management</strong>
-    </div>
-
-    <div class="container">
-
-        <h2>Add New Loan</h2>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="flash">
-                        {{ message }}
+        <div class="finance-content loan-content">
+            <section class="finance-heading loan-form-heading" aria-labelledby="loan-form-title">
+                <div class="finance-heading-copy">
+                    <span class="finance-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><path d="M5 4h22v24H5V4Zm3 3v18h16V7H8Zm3 3h10v2H11v-2Zm0 5h10v2H11v-2Zm0 5h7v2h-7v-2Z"/></svg>
+                    </span>
+                    <div>
+                        <p class="finance-eyebrow">{{ "REVIEW YOUR FINANCIAL RECORD" if loan else "PLAN YOUR FINANCIAL FUTURE" }}</p>
+                        <h1 id="loan-form-title">{{ "Edit Loan" if loan else "Add New Loan" }}</h1>
+                        <p class="finance-subtitle">{{ "Update your loan details." if loan else "Record a borrowing or lending arrangement in your portfolio." }}</p>
                     </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        <form method="POST">
-
-            <input type="hidden" name="csrf_token"
-                   value="{{ csrf_token() }}">
-
-            <div class="form-group">
-                <label for="loan_type">Loan Type</label>
-
-                <select name="loan_type" id="loan_type" required>
-                    <option value="">Select loan type</option>
-                    <option value="personal">Personal</option>
-                    <option value="bank">Bank</option>
-                    <option value="finance">Finance</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="direction">Loan Direction</label>
-
-                <select name="direction" id="direction" required>
-                    <option value="">Select direction</option>
-                    <option value="borrowed">Borrowed Money</option>
-                    <option value="lent">Lent Money</option>
-                </select>
-
-                <div class="help">
-                    Borrowed = You receive money.
-                    Lent = You give money to someone.
                 </div>
+                <a class="finance-secondary-button loan-form-back" href="{{ url_for('loans.index') }}">← Back to Loans</a>
+            </section>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="finance-form-layout loan-form-layout">
+                <aside class="finance-form-intro loan-form-intro">
+                    <p class="finance-eyebrow">KD HOME FINANCE</p>
+                    <h2>Make your next move count.</h2>
+                    <p class="finance-form-lead">A thoughtful overview of your loans helps you stay in control of your financial journey.</p>
+                    <div class="loan-form-illustration" aria-hidden="true">
+                        <span class="loan-form-orbit loan-form-orbit-one"></span>
+                        <span class="loan-form-orbit loan-form-orbit-two"></span>
+                        <span class="loan-form-building">
+                            <i></i><b></b><em></em><small></small>
+                        </span>
+                        <span class="loan-form-coin">¥</span>
+                    </div>
+                    <div class="loan-form-note">
+                        <span aria-hidden="true">◇</span>
+                        <p><strong>Secure by design</strong><br>Your financial information remains private to your account.</p>
+                    </div>
+                </aside>
+
+                <section class="finance-form-card loan-form-card">
+                    {% if loan and terms_locked %}
+                        <div class="loan-terms-notice" role="note">
+                            <span aria-hidden="true">◇</span>
+                            <p><strong>Financial details are locked.</strong> This loan has payment or interest history. You can still update the lender or borrower name and note.</p>
+                        </div>
+                    {% endif %}
+                    <form method="POST" action="{{ url_for('loans.edit', loan_id=loan.id) if loan else url_for('loans.add') }}" class="finance-form" data-loan-form>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="loan-form-section">
+                            <p class="finance-panel-kicker">LOAN DETAILS</p>
+                            <div class="loan-form-grid">
+                                <div class="finance-field">
+                                    <label for="loan_type">Loan Type <span>*</span></label>
+                                    <select name="loan_type" id="loan_type" required {% if loan and terms_locked %}disabled{% endif %}>
+                                        <option value="">Select loan type</option>
+                                        <option value="personal" {% if loan and loan.loan_type == "personal" %}selected{% endif %}>Personal</option>
+                                        <option value="bank" {% if loan and loan.loan_type == "bank" %}selected{% endif %}>Bank</option>
+                                        <option value="finance" {% if loan and loan.loan_type == "finance" %}selected{% endif %}>Finance company</option>
+                                    </select>
+                                </div>
+
+                                <div class="finance-field">
+                                    <label for="counterparty">{{ "Counterparty" if loan else "Lender / borrower" }} <span>*</span></label>
+                                    <input type="text" name="counterparty" id="counterparty" maxlength="150"
+                                           placeholder="Person or institution" required
+                                           value="{{ loan.counterparty if loan else '' }}">
+                                </div>
+
+                                <fieldset class="finance-field loan-direction-field">
+                                    <legend>Direction <span>*</span></legend>
+                                    <div class="loan-direction-options">
+                                        <label class="loan-direction-option">
+                                            <input type="radio" name="direction" value="borrowed"
+                                                {% if not loan or loan.direction == "borrowed" %}checked{% endif %}
+                                                {% if loan and terms_locked %}disabled{% endif %} required>
+                                            <span><b aria-hidden="true">↓</b><strong>Borrowed</strong><small>You received funds</small></span>
+                                        </label>
+                                        <label class="loan-direction-option">
+                                            <input type="radio" name="direction" value="lent"
+                                                {% if loan and loan.direction == "lent" %}checked{% endif %}
+                                                {% if loan and terms_locked %}disabled{% endif %} required>
+                                            <span><b aria-hidden="true">↑</b><strong>Lent</strong><small>You provided funds</small></span>
+                                        </label>
+                                    </div>
+                                </fieldset>
+
+                                <div class="finance-field">
+                                    <label for="principal_amount">Principal amount (JPY) <span>*</span></label>
+                                    <div class="loan-input-with-prefix"><span>¥</span>
+                                        <input type="number" name="principal_amount" id="principal_amount" min="0.01" step="0.01"
+                                               placeholder="0.00" required {% if loan and terms_locked %}disabled{% endif %}
+                                               value="{{ loan.principal_amount if loan else '' }}">
+                                    </div>
+                                </div>
+
+                                <div class="finance-field">
+                                    <label for="monthly_interest_rate">{{ "Monthly interest rate (%)" if loan else "Monthly interest rate" }} <span>*</span></label>
+                                    <div class="loan-input-with-suffix">
+                                        <input type="number" name="monthly_interest_rate" id="monthly_interest_rate" min="0" step="0.01"
+                                               required {% if loan and terms_locked %}disabled{% endif %}
+                                               value="{{ loan.monthly_interest_rate if loan else '2.00' }}">
+                                        <span>% / month</span>
+                                    </div>
+                                    <small>Enter 2 for 2% monthly interest.</small>
+                                </div>
+
+                                <div class="finance-field">
+                                    <label for="repayment_method">Repayment method <span>*</span></label>
+                                    <select name="repayment_method" id="repayment_method" required
+                                            data-selected="{{ loan.repayment_method if loan else '' }}"
+                                            {% if loan and terms_locked %}disabled{% endif %}>
+                                        <option value="">Select loan type first</option>
+                                    </select>
+                                </div>
+
+                                <div class="finance-field">
+                                    <label for="loan_date">Loan date <span>*</span></label>
+                                    <input type="date" name="loan_date" id="loan_date" required
+                                           {% if loan and terms_locked %}disabled{% endif %}
+                                           value="{{ loan.loan_date.isoformat() if loan and loan.loan_date else today.isoformat() }}">
+                                </div>
+
+                                <div class="finance-field loan-due-date-field" data-due-date-group {% if loan and loan.loan_type == "personal" %}hidden{% endif %}>
+                                    <label for="first_due_date">First installment due date <span data-due-required>*</span></label>
+                                    <input type="date" name="first_due_date" id="first_due_date"
+                                           {% if loan and terms_locked %}disabled{% endif %}
+                                           value="{{ loan.first_due_date.isoformat() if loan and loan.first_due_date else '' }}">
+                                    <small>Required for bank and finance loans.</small>
+                                </div>
+
+                                <div class="finance-field loan-note-field">
+                                    <label for="note">Note <small>(optional)</small></label>
+                                    <textarea name="note" id="note" rows="3" maxlength="2000"
+                                              placeholder="Add a note about this loan...">{{ loan.note|default('', true) if loan else '' }}</textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="finance-form-actions">
+                            {% if loan %}
+                                <button class="finance-primary-button" type="submit">Save Changes</button>
+                                <a class="finance-secondary-button" href="{{ url_for('loans.index') }}">Cancel</a>
+                            {% else %}
+                                <a class="finance-secondary-button" href="{{ url_for('loans.index') }}">Cancel</a>
+                                <button class="finance-primary-button" type="submit">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2Zm2 2v5h10V5H7Zm0 10v4h10v-4H7Zm2-9h6v2H9V6Z"/></svg>
+                                    Save Loan
+                                </button>
+                            {% endif %}
+                        </div>
+                    </form>
+                </section>
             </div>
-
-            <div class="form-group">
-                <label for="counterparty">
-                    Lender / Borrower Name
-                </label>
-
-                <input
-                    type="text"
-                    name="counterparty"
-                    id="counterparty"
-                    placeholder="Enter person's or institution's name"
-                    required
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="principal_amount">
-                    Principal Amount (JPY)
-                </label>
-
-                <input
-                    type="number"
-                    name="principal_amount"
-                    id="principal_amount"
-                    min="0.01"
-                    step="0.01"
-                    placeholder="Example: 200000"
-                    required
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="monthly_interest_rate">
-                    Monthly Interest Rate (%)
-                </label>
-
-                <input
-                    type="number"
-                    name="monthly_interest_rate"
-                    id="monthly_interest_rate"
-                    min="0"
-                    step="0.01"
-                    value="2.00"
-                    required
-                >
-
-                <div class="help">
-                    Example: Enter 2 for 2% monthly interest.
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label for="repayment_method">
-                    Repayment Method
-                </label>
-
-                <select name="repayment_method"
-                        id="repayment_method"
-                        required>
-                    <option value="">Select loan type first</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="loan_date">Loan Date</label>
-
-                <input
-                    type="date"
-                    name="loan_date"
-                    id="loan_date"
-                    required
-                >
-            </div>
-
-            <div class="form-group" id="due-date-group">
-                <label for="first_due_date">
-                    First Installment Due Date
-                </label>
-
-                <input
-                    type="date"
-                    name="first_due_date"
-                    id="first_due_date"
-                >
-
-                <div class="help">
-                    Required for bank and finance loans.
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label for="note">Note</label>
-
-                <textarea
-                    name="note"
-                    id="note"
-                    placeholder="Optional notes about this loan"
-                ></textarea>
-            </div>
-
-            <div class="buttons">
-                <button type="submit">Save Loan</button>
-
-                <a href="{{ url_for('loans.index') }}"
-                   class="back-link">
-                    Cancel
-                </a>
-            </div>
-
-        </form>
-
-    </div>
-
-    <script>
-        const loanType = document.getElementById("loan_type");
-        const repaymentMethod = document.getElementById("repayment_method");
-        const dueDateGroup = document.getElementById("due-date-group");
-        const dueDateInput = document.getElementById("first_due_date");
-
-        function updateRepaymentMethod() {
-
-            repaymentMethod.innerHTML = "";
-
-            const option = document.createElement("option");
-
-            if (loanType.value === "personal") {
-
-                option.value = "flexible";
-                option.textContent = "Flexible Repayment";
-
-                repaymentMethod.add(option);
-                dueDateGroup.style.display = "none";
-                dueDateInput.required = false;
-
-            } else if (
-                loanType.value === "bank" ||
-                loanType.value === "finance"
-            ) {
-
-                option.value = "four_installments";
-                option.textContent = "Four Equal Principal Installments";
-
-                repaymentMethod.add(option);
-                dueDateGroup.style.display = "block";
-                dueDateInput.required = true;
-
-            } else {
-
-                option.value = "";
-                option.textContent = "Select loan type first";
-
-                repaymentMethod.add(option);
-                dueDateGroup.style.display = "block";
-                dueDateInput.required = false;
-            }
-        }
-
-        loanType.addEventListener("change", updateRepaymentMethod);
-
-        updateRepaymentMethod();
-    </script>
-
+        </div>
+    </main>
+    <script src="{{ url_for('static', filename='loans.js', v='loans-v3') }}" defer></script>
 </body>
 </html>

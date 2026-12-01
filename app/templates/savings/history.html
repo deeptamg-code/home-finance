@@ -1,89 +1,166 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Savings History | Home Finance</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <meta name="description" content="Review deposits and withdrawals across your savings goals.">
+    <title>Savings Transaction History | KD Home Finance</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='savings-detail.css', v='savings-detail-v1') }}">
+    <script src="{{ url_for('static', filename='savings-detail.js', v='savings-detail-v1') }}" defer></script>
 </head>
+<body class="app-shell is-authenticated page-savings-history">
+    {% include "partials/sidebar.html" %}
 
-<body class="page-savings-history">
-
-    <nav class="navbar">
-        <h2><img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance</h2>
-    </nav>
-
-    <main class="container">
-
-        <div class="header">
-            <h1>Savings Transaction History</h1>
-            <p>Goal: <strong>{{ goal.name }}</strong></p>
-        </div>
-
-        <section class="summary">
-            <span>Current Savings Balance</span>
-            <strong>¥{{ "{:,.0f}".format(current_balance) }}</strong>
-        </section>
-
-        <section class="card">
-
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Type</th>
-                            <th>Amount</th>
-                            <th>Note</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        {% for item in transactions %}
-                        <tr>
-                            <td>{{ item.transaction_date.strftime("%Y-%m-%d") }}</td>
-
-                            <td class="{{ item.transaction_type }}">
-                                {{ item.transaction_type|title }}
-                            </td>
-
-                            <td class="amount">
-                                {% if item.transaction_type == "deposit" %}
-                                    + ¥{{ "{:,.0f}".format(item.amount) }}
-                                {% else %}
-                                    - ¥{{ "{:,.0f}".format(item.amount) }}
-                                {% endif %}
-                            </td>
-
-                            <td>{{ item.note or "-" }}</td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="4" class="empty">
-                                No transactions have been recorded for this goal yet.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+    <main class="app-content finance-page savings-history-page" data-today="{{ today.isoformat() }}">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span>
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('savings.index') }}">Savings</a>
+                <span aria-hidden="true">/</span>
+                <strong>Transaction history</strong>
             </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
 
-            <div class="buttons">
-                <a href="{{ url_for('savings.transaction', goal_id=goal.id) }}"
-                   class="button primary">
+        <div class="finance-content savings-history-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="finance-heading savings-history-hero" aria-labelledby="history-title">
+                <div class="finance-heading-copy">
+                    <span class="finance-heading-icon savings-history-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><path d="M16 9v8l5 3M5 6l3 2M27 6l-3 2"/></svg>
+                    </span>
+                    <div>
+                        <p class="finance-eyebrow">YOUR SAVINGS ACTIVITY</p>
+                        <h1 id="history-title">Savings Transaction History</h1>
+                        <p class="finance-subtitle">Review deposits and withdrawals for {{ goal.name }}.</p>
+                    </div>
+                </div>
+                <a class="finance-primary-button" href="{{ url_for('savings.transaction', goal_id=goal.id) }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4h4v2h-4v4h-2v-4H7v-2h4V7h2Z"/></svg>
                     Add Transaction
                 </a>
+            </section>
 
-                <a href="{{ url_for('savings.index') }}"
-                   class="button secondary">
-                    Back to Savings Goals
-                </a>
-            </div>
+            <section class="finance-panel savings-history-panel" aria-labelledby="history-table-title">
+                <div class="finance-history-heading savings-history-panel-heading">
+                    <div>
+                        <p class="finance-panel-kicker">SAVINGS ACTIVITY</p>
+                        <h2 id="history-table-title">Transaction History</h2>
+                    </div>
+                    <div class="savings-history-balance">
+                        <span>Current balance</span>
+                        <strong>¥{{ "{:,.0f}".format(current_balance) }}</strong>
+                    </div>
+                </div>
 
-        </section>
+                <div class="savings-history-toolbar">
+                    <label class="savings-history-filter">
+                        <span>Select Goal</span>
+                        <select data-savings-goal-switcher aria-label="Select savings goal">
+                            {% for savings_goal in goals %}
+                                <option value="{{ url_for('savings.history', goal_id=savings_goal.id) }}"
+                                        {% if savings_goal.id == goal.id %}selected{% endif %}>
+                                    {{ savings_goal.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="savings-history-filter">
+                        <span>Date Range</span>
+                        <select id="savings-history-range" aria-label="Filter by date range">
+                            <option value="all">All Time</option>
+                            <option value="1">Last Month</option>
+                            <option value="3">Last 3 Months</option>
+                            <option value="6" selected>Last 6 Months</option>
+                            <option value="12">Last 12 Months</option>
+                        </select>
+                    </label>
+                </div>
 
+                <div class="finance-table-scroll savings-history-scroll">
+                    <table class="finance-table savings-history-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Goal</th>
+                                <th scope="col">Type</th>
+                                <th scope="col" class="finance-align-right">Amount (JPY)</th>
+                                <th scope="col" class="finance-align-right">Balance (JPY)</th>
+                                <th scope="col">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in history_entries %}
+                                {% set transaction = entry.transaction %}
+                                <tr data-history-row data-date="{{ transaction.transaction_date.isoformat() }}">
+                                    <td class="finance-date-cell">{{ transaction.transaction_date.strftime('%Y-%m-%d') }}</td>
+                                    <td class="savings-history-goal">{{ goal.name }}</td>
+                                    <td>
+                                        <span class="savings-history-type {{ 'savings-history-deposit' if transaction.transaction_type == 'deposit' else 'savings-history-withdrawal' }}">
+                                            <span aria-hidden="true">{{ "↑" if transaction.transaction_type == "deposit" else "↓" }}</span>
+                                            {{ transaction.transaction_type|title }}
+                                        </span>
+                                    </td>
+                                    <td class="finance-align-right {{ 'finance-amount-cell' if transaction.transaction_type == 'deposit' else 'finance-expense-amount-cell' }}">
+                                        {{ "+" if transaction.transaction_type == "deposit" else "−" }}¥{{ "{:,.0f}".format(transaction.amount) }}
+                                    </td>
+                                    <td class="finance-align-right savings-history-row-balance">¥{{ "{:,.0f}".format(entry.balance_after) }}</td>
+                                    <td class="savings-history-note">{{ transaction.note or "—" }}</td>
+                                </tr>
+                            {% else %}
+                                <tr class="savings-history-empty">
+                                    <td colspan="6">No savings transactions yet. Add a deposit to start your history.</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="savings-history-no-results" hidden>
+                                <td colspan="6">No transactions match the selected date range.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="savings-history-footer">
+                    <p id="savings-history-count" role="status" aria-live="polite">
+                        {% if history_entries %}
+                            Showing 1 to {{ [history_entries|length, 10]|min }} of {{ history_entries|length }} transactions
+                        {% else %}
+                            No transactions yet.
+                        {% endif %}
+                    </p>
+                    <nav class="savings-history-pagination" aria-label="Transaction history pages">
+                        <button type="button" data-history-previous disabled>
+                            <span aria-hidden="true">‹</span> Previous
+                        </button>
+                        <span data-history-page aria-live="polite">1</span>
+                        <button type="button" data-history-next {% if history_entries|length <= 10 %}disabled{% endif %}>
+                            Next <span aria-hidden="true">›</span>
+                        </button>
+                    </nav>
+                </div>
+            </section>
+
+            <a class="finance-secondary-button savings-history-back" href="{{ url_for('savings.index') }}">
+                <span aria-hidden="true">←</span> Back to Savings
+            </a>
+        </div>
     </main>
-
 </body>
 </html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <meta name="description" content="Update your KD Home Finance username and email address.">
+    <title>Edit Profile | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v7') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='profile.css', v='profile-v1') }}">
+</head>
+<body class="app-shell is-authenticated page-auth-edit-profile">
+    {% include "partials/sidebar.html" %}
+
+    <main class="app-content finance-page profile-page profile-form-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR ACCOUNT</span>
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('auth.profile') }}">Profile</a>
+                <span aria-hidden="true">/</span>
+                <strong>Edit details</strong>
+            </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ user.username[:1]|upper }}</span>
+                <span>Welcome, {{ user.username }}</span>
+            </div>
+        </header>
+
+        <div class="finance-content profile-content">
+            <section class="finance-heading profile-heading" aria-labelledby="edit-profile-title">
+                <div class="finance-heading-copy">
+                    <span class="finance-heading-icon profile-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><path d="m7 21 12.8-12.8a2.4 2.4 0 0 1 3.4 0l.6.6a2.4 2.4 0 0 1 0 3.4L11 25H7v-4Zm2 2h1.2l12.2-12.2-2-2L8.2 22H9Z"/></svg>
+                    </span>
+                    <div>
+                        <p class="finance-eyebrow">KEEP YOUR ACCOUNT DETAILS CURRENT</p>
+                        <h1 id="edit-profile-title">Edit profile</h1>
+                        <p class="finance-subtitle">Update the username and email address on your account.</p>
+                    </div>
+                </div>
+                <a class="profile-secondary-button" href="{{ url_for('auth.profile') }}">Back to profile</a>
+            </section>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="profile-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="profile-flash profile-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="profile-form-layout">
+                <aside class="profile-form-aside">
+                    <div class="profile-form-mark" aria-hidden="true">
+                        <span>{{ user.username[:1]|upper }}</span>
+                        <i></i>
+                    </div>
+                    <p class="profile-overline">PERSONAL ACCOUNT</p>
+                    <h2>Make it yours.</h2>
+                    <p>Your username and email help identify your KD Home Finance account.</p>
+                    <div class="profile-aside-note">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 14h-2v-2h2v2Zm0-4h-2V7h2v5Z"/></svg>
+                        <span>Only the details supported by your account can be changed here.</span>
+                    </div>
+                </aside>
+
+                <section class="profile-form-panel" aria-labelledby="profile-form-title">
+                    <div class="profile-panel-heading">
+                        <div>
+                            <p class="profile-overline">PROFILE INFORMATION</p>
+                            <h2 id="profile-form-title">Your details</h2>
+                        </div>
+                        <span class="profile-form-step">01 <i>/</i> 01</span>
+                    </div>
+                    <form method="POST" action="{{ url_for('auth.edit_profile') }}" class="profile-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="profile-field">
+                            <label for="username">Username</label>
+                            <div class="profile-input-wrap">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z"/></svg>
+                                <input id="username" type="text" name="username" value="{{ user.username }}" autocomplete="username" maxlength="80" required>
+                            </div>
+                        </div>
+                        <div class="profile-field">
+                            <label for="email">Email address</label>
+                            <div class="profile-input-wrap">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3V5Zm2 2v.5l7 5 7-5V7H5Zm14 10V10l-7 5-7-5v7h14Z"/></svg>
+                                <input id="email" type="email" name="email" value="{{ user.email }}" autocomplete="email" maxlength="120" required>
+                            </div>
+                            <small>Use an email address you can access.</small>
+                        </div>
+                        <div class="profile-form-actions">
+                            <a class="profile-secondary-button" href="{{ url_for('auth.profile') }}">Cancel</a>
+                            <button class="finance-primary-button" type="submit">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2Zm2 2v5h10V5H7Zm0 10v4h10v-4H7Zm2-9h6v2H9V6Z"/></svg>
+                                Save changes
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

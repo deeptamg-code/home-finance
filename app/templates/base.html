@@ -1,77 +1,64 @@
-
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <meta name="theme-color" content="#172554">
-    <meta name="description" content="Your personal finance overview">
+    <meta name="theme-color" content="#0a0d12">
+    <meta name="description" content="KD Home Finance — Premium Personal Wealth Management">
 
     <!-- PWA manifest -->
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
 
     <!-- App icons -->
     <link rel="icon" type="image/png"
-          href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}"
+          href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}">
     <link rel="apple-touch-icon"
-          href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}"
+          href="{{ url_for('static', filename='home-finance-kd-icon-192.png') }}">
 
     <!-- Mobile app appearance -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Home Finance">
+    <meta name="apple-mobile-web-app-title" content="KD Home Finance">
 
-    <title>{% block title %}Home Finance{% endblock %}</title>
+    <title>{% block title %}KD Home Finance{% endblock %}</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
 
     {% block head %}{% endblock %}
 </head>
 
-<body class="{% if request.endpoint == 'main.dashboard' %}page-dashboard{% endif %}">
+<body class="app-shell{% if current_user.is_authenticated %} is-authenticated{% endif %}{% if request.endpoint == 'main.dashboard' %} page-dashboard{% endif %}">
+    {% include "partials/sidebar.html" %}
+
     <header class="topbar">
         <div class="topbar-inner">
-            <a class="brand" href="{{ url_for('main.dashboard') }}" aria-label="Home Finance dashboard">
-                <img class="brand-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">
-                <span>Home Finance</span>
-            </a>
-
             {% if current_user.is_authenticated %}
-                <nav class="primary-nav" aria-label="Main navigation">
-                    <a href="{{ url_for('main.dashboard') }}"
-                       {% if request.endpoint == 'main.dashboard' %}aria-current="page"{% endif %}>Overview</a>
-                    <a href="{{ url_for('income.index') }}"
-                       {% if request.endpoint and request.endpoint.startswith('income.') %}aria-current="page"{% endif %}>Income</a>
-                    <a href="{{ url_for('expenses.index') }}"
-                       {% if request.endpoint and request.endpoint.startswith('expenses.') %}aria-current="page"{% endif %}>Expenses</a>
-                    <a href="{{ url_for('loans.index') }}"
-                       {% if request.endpoint and request.endpoint.startswith('loans.') %}aria-current="page"{% endif %}>Loans</a>
-                    <a href="{{ url_for('savings.index') }}"
-                       {% if request.endpoint and request.endpoint.startswith('savings.') %}aria-current="page"{% endif %}>Savings</a>
-                    <a href="{{ url_for('reports.index') }}"
-                       {% if request.endpoint and request.endpoint.startswith('reports.') %}aria-current="page"{% endif %}>Reports</a>
-                </nav>
-
                 <div class="topbar-account">
-                    <span class="greeting">Hi, {{ current_user.username }}</span>
-                    <form method="POST" action="{{ url_for('auth.logout') }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button class="logout-button" type="submit">Log out</button>
-                    </form>
+                    <span class="user-greeting">Welcome, {{ current_user.username }}</span>
+                    <span class="user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
                 </div>
             {% else %}
-                <span class="topbar-note">Personal finance, made clear</span>
+                <a class="brand" href="{{ url_for('main.dashboard') }}" aria-label="KD Home Finance dashboard">
+                    <img class="brand-logo" src="{{ url_for('static', filename='images/kd_gold_logo.png') }}" alt="KD Home Finance">
+                    <span class="brand-text">KD HOME FINANCE</span>
+                </a>
+                <div class="topbar-public-actions">
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Log in</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Get Started</a>
+                </div>
             {% endif %}
         </div>
     </header>
 
-    <main class="page">
+    <main class="page{% if current_user.is_authenticated %} app-content{% endif %}">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                <div class="messages" role="status">
+                <div class="messages" role="status" style="margin-bottom: 24px;">
                     {% for category, message in messages %}
-                        <p class="message {{ category }}">{{ message }}</p>
+                        <div class="message {{ category }}" style="padding: 14px 18px; background: {% if category == 'danger' %}rgba(255, 95, 87, 0.15){% elif category == 'success' %}rgba(212, 175, 55, 0.15){% else %}rgba(212, 175, 55, 0.1){% endif %}; border: 1px solid {% if category == 'danger' %}#ff5f57{% else %}var(--gold-border){% endif %}; border-radius: 8px; margin-bottom: 10px; color: {% if category == 'danger' %}#ff5f57{% elif category == 'success' %}var(--champagne){% else %}var(--soft-white){% endif %};">
+                            {{ message }}
+                        </div>
                     {% endfor %}
                 </div>
             {% endif %}
@@ -80,7 +67,7 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="footer">Your personal finance overview</footer>
+    <footer class="footer">KD HOME FINANCE — Premium Personal Wealth Management</footer>
 
     <!-- Register PWA service worker -->
     <script>
@@ -88,7 +75,7 @@
             window.addEventListener("load", function () {
                 navigator.serviceWorker.register("/sw.js")
                     .then(function (registration) {
-                        console.log("Home Finance PWA ready:", registration.scope);
+                        console.log("KD Home Finance PWA ready:", registration.scope);
                     })
                     .catch(function (error) {
                         console.error("PWA registration failed:", error);

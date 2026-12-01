@@ -1,119 +1,162 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Loan Payments</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <title>{{ loan.counterparty }} · Payment History | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
 </head>
+<body class="app-shell is-authenticated page-loan-payments">
+    {% include "partials/sidebar.html" %}
 
-<body class="page-loans-payments">
+    <main class="app-content finance-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span><span aria-hidden="true">/</span>
+                <a href="{{ url_for('loans.index') }}">Loans</a><span aria-hidden="true">/</span>
+                <a href="{{ url_for('loans.details', loan_id=loan.id) }}">{{ loan.counterparty }}</a><span aria-hidden="true">/</span>
+                <strong>Payment history</strong>
+            </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
 
-<nav>
-    <a href="{{ url_for('main.dashboard') }}"><img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">Home Finance</a>
-</nav>
+        <div class="finance-content loan-content">
+            <section class="finance-heading loan-payment-history-heading" aria-labelledby="payment-history-title">
+                <div class="finance-heading-copy">
+                    <span class="finance-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><path d="M5 4h22v24H5V4Zm3 3v18h16V7H8Zm3 3h10v2H11v-2Zm0 5h10v2H11v-2Zm0 5h7v2h-7v-2Z"/></svg>
+                    </span>
+                    <div>
+                        <p class="finance-eyebrow">{{ loan.loan_type|upper }} LOAN · {{ loan.direction|upper }}</p>
+                        <h1 id="payment-history-title">Payment History</h1>
+                        <p class="finance-subtitle">{{ loan.counterparty }} · Loan #{{ loan.id }}</p>
+                    </div>
+                </div>
+                <div class="loan-heading-actions">
+                    <a class="finance-secondary-button" href="{{ url_for('loans.details', loan_id=loan.id) }}">Loan details</a>
+                    <a class="finance-secondary-button" href="{{ url_for('loans.export_payments_pdf', loan_id=loan.id) }}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H4V2h2Zm8 2v4h4l-4-4ZM7 12v7h2v-2h1a2.5 2.5 0 0 0 0-5H7Zm2 2h1a.5.5 0 0 1 0 1H9v-1Zm4-2v7h2a3.5 3.5 0 0 0 0-7h-2Zm2 2h.2a1.5 1.5 0 0 1 0 3H15v-3Zm4-2v7h2v-3h2v-2h-2v-1h2v-1h-4Z"/></svg>
+                        Export PDF
+                    </a>
+                    {% if loan.is_active %}
+                        <a class="finance-primary-button" href="{{ url_for('loans.add_payment', loan_id=loan.id) }}">＋ Record payment</a>
+                    {% else %}
+                        <span class="loan-status-pill loan-status-complete">Loan completed</span>
+                    {% endif %}
+                </div>
+            </section>
 
-<div class="container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
 
-    <div class="top">
-        <div>
-            <h2>Loan Payments</h2>
-            <p>
-                {{ loan.counterparty }} |
-                {{ loan.loan_type|title }} |
-                {{ loan.direction|title }}
-            </p>
-        </div>
+            <section class="finance-stat-grid loan-stat-grid" aria-label="Payment totals">
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-green" aria-hidden="true">↘</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Principal Paid</span>
+                        <strong>¥{{ "{:,.0f}".format(total_principal_paid) }}</strong>
+                        <small class="finance-stat-muted">Applied to loan principal</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-gold" aria-hidden="true">%</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Interest Paid</span>
+                        <strong>¥{{ "{:,.0f}".format(total_interest_paid) }}</strong>
+                        <small class="finance-stat-muted">Applied to interest</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-blue" aria-hidden="true">¥</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Total Payments</span>
+                        <strong>¥{{ "{:,.0f}".format(total_principal_paid + total_interest_paid) }}</strong>
+                        <small class="finance-stat-muted">{{ payments|length }} payment{{ "" if payments|length == 1 else "s" }} recorded</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon loan-stat-purple" aria-hidden="true">◈</span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Principal Remaining</span>
+                        <strong>¥{{ "{:,.0f}".format(principal_remaining) }}</strong>
+                        <small class="finance-stat-muted">Of ¥{{ "{:,.0f}".format(loan.principal_amount) }} original principal</small>
+                    </div>
+                </article>
+            </section>
 
-        {% if loan.is_active %}
-        <a class="button"
-           href="{{ url_for('loans.add_payment', loan_id=loan.id) }}">
-            + Add Payment
-        </a>
-        {% else %}
-        <strong>Loan Completed</strong>
-        {% endif %}
-    </div>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <div class="flash">{{ message }}</div>
-        {% endfor %}
-    {% endwith %}
-
-    <div class="summary">
-        <div class="card">
-            <h3>Total Principal Paid</h3>
-            <p>¥{{ "{:,.0f}".format(total_principal_paid) }}</p>
-        </div>
-
-        <div class="card">
-            <h3>Total Interest Paid</h3>
-            <p>¥{{ "{:,.0f}".format(total_interest_paid) }}</p>
-        </div>
-
-        <div class="card">
-            <h3>Total Payments</h3>
-            <p>¥{{ "{:,.0f}".format(total_principal_paid + total_interest_paid) }}</p>
-        </div>
-    </div>
-
-    <h3>Payment History</h3>
-
-    <div class="table-wrapper">
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Payment Date</th>
-                    <th>Installment</th>
-                    <th>Principal Paid</th>
-                    <th>Interest Paid</th>
-                    <th>Total Payment</th>
-                    <th>Note</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                {% for payment in payments %}
-                <tr>
-                    <td>{{ payment.id }}</td>
-                    <td>{{ payment.payment_date.strftime('%d %b %Y') }}</td>
-
-                    <td>
-                        {% if payment.installment %}
-                            {{ payment.installment.installment_number }}
-                        {% else %}
-                            Flexible
+            <section class="finance-panel finance-history-panel loan-list-panel">
+                <div class="finance-history-heading">
+                    <div>
+                        <p class="finance-panel-kicker">LOAN ACCOUNT · #{{ loan.id }}</p>
+                        <h2>Recorded Payments</h2>
+                    </div>
+                    {% if loan.repayment_method == "four_installments" %}
+                        <a class="loan-view-all" href="{{ url_for('loans.schedule', loan_id=loan.id) }}">Repayment schedule <span aria-hidden="true">→</span></a>
+                    {% endif %}
+                </div>
+                <div class="finance-table-scroll">
+                    <table class="finance-table loan-payment-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Payment date</th>
+                                <th scope="col">Installment</th>
+                                <th scope="col" class="finance-align-right">Principal paid</th>
+                                <th scope="col" class="finance-align-right">Interest paid</th>
+                                <th scope="col" class="finance-align-right">Total payment</th>
+                                <th scope="col">Note</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payments %}
+                                <tr>
+                                    <td class="finance-date-cell">{{ payment.payment_date.strftime('%d %b %Y') }}</td>
+                                    <td>{% if payment.installment %}Installment {{ payment.installment.installment_number }}{% else %}Flexible{% endif %}</td>
+                                    <td class="finance-align-right">¥{{ "{:,.0f}".format(payment.principal_paid) }}</td>
+                                    <td class="finance-align-right">¥{{ "{:,.0f}".format(payment.interest_paid) }}</td>
+                                    <td class="finance-align-right loan-payment-total">¥{{ "{:,.0f}".format(payment.principal_paid + payment.interest_paid) }}</td>
+                                    <td><span class="finance-description">{{ payment.note or "—" }}</span></td>
+                                </tr>
+                            {% else %}
+                                <tr class="finance-empty-row">
+                                    <td colspan="6">
+                                        <span class="finance-empty-symbol" aria-hidden="true">◷</span>
+                                        <strong>No payments recorded yet</strong>
+                                        <span>Your payment history will appear here after you record a payment.</span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        {% if payments %}
+                            <tfoot>
+                                <tr>
+                                    <th colspan="2">Total recorded</th>
+                                    <th class="finance-align-right">¥{{ "{:,.0f}".format(total_principal_paid) }}</th>
+                                    <th class="finance-align-right">¥{{ "{:,.0f}".format(total_interest_paid) }}</th>
+                                    <th class="finance-align-right">¥{{ "{:,.0f}".format(total_principal_paid + total_interest_paid) }}</th>
+                                    <th></th>
+                                </tr>
+                            </tfoot>
                         {% endif %}
-                    </td>
-
-                    <td>¥{{ "{:,.0f}".format(payment.principal_paid) }}</td>
-                    <td>¥{{ "{:,.0f}".format(payment.interest_paid) }}</td>
-
-                    <td>
-                        ¥{{ "{:,.0f}".format(payment.principal_paid + payment.interest_paid) }}
-                    </td>
-
-                    <td>{{ payment.note or "-" }}</td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="7" class="empty">
-                        No payments recorded yet.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    <a class="back" href="{{ url_for('loans.index') }}">
-        ← Back to Loan List
-    </a>
-
-</div>
-
+                    </table>
+                </div>
+                <div class="finance-history-footer">
+                    <span>{{ payments|length }} payment record{{ "" if payments|length == 1 else "s" }}</span>
+                    <a href="{{ url_for('loans.payment_history', loan_id=loan.id) }}">View global payment history <span aria-hidden="true">→</span></a>
+                </div>
+            </section>
+        </div>
+    </main>
 </body>
 </html>

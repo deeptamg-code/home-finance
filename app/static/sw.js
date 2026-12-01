@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "home-finance-v3";
+const CACHE_NAME = "home-finance-v8";
 
 // Cache only public static resources.
 // Never cache financial pages or private account information.

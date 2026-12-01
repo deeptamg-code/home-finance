@@ -1,162 +1,301 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Savings Goals | Home Finance</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080c12">
+    <meta name="description" content="Plan and track your savings goals with KD Home Finance.">
+    <title>Savings Management | KD Home Finance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='dashboard-v5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='finance.css', v='finance-v2') }}">
 </head>
+<body class="app-shell is-authenticated page-savings-index">
+    {% include "partials/sidebar.html" %}
 
-<body class="page-savings-index">
+    <main class="app-content finance-page">
+        <header class="finance-topbar">
+            <div class="finance-breadcrumb">
+                <span>YOUR FINANCES</span>
+                <span aria-hidden="true">/</span>
+                <strong>Savings</strong>
+            </div>
+            <div class="finance-user">
+                <span class="finance-user-avatar" aria-hidden="true">{{ current_user.username[:1]|upper }}</span>
+                <span>Welcome, {{ current_user.username }}</span>
+            </div>
+        </header>
 
-    <!-- Navigation -->
-    <div class="navbar">
-        <strong class="navbar-brand">
-            <img class="site-logo" src="{{ url_for('static', filename='kd-logo.jpg') }}" alt="">
-            Home Finance
-        </strong>
-
-        <a href="{{ url_for('main.dashboard') }}">
-            Back to Dashboard
-        </a>
-    </div>
-
-
-    <!-- Main Content -->
-    <div class="container">
-
-        <div class="page-header">
-            <h2>My Savings Goals</h2>
-
-            <a href="{{ url_for('savings.add') }}"
-               class="add-button">
-                + Add Savings Goal
-            </a>
-        </div>
-
-
-        <!-- Flash Messages -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="flash {{ category }}">
-                        {{ message }}
+        <div class="finance-content savings-content">
+            <section class="finance-heading" aria-labelledby="finance-title">
+                <div class="finance-heading-copy">
+                    <span class="finance-heading-icon savings-heading-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32"><path d="M16 4c-6.6 0-12 4.7-12 10.5 0 2.4 1 4.6 2.8 6.3L5 25l5.2-1.6c1.8.8 3.8 1.1 5.8 1.1 6.6 0 12-4.7 12-10.5S22.6 4 16 4Zm0 18.5c-1.8 0-3.5-.4-5-1.1l-.7-.3-2.2.7.7-2-.6-.7a7.2 7.2 0 0 1-2.2-5.1c0-4.6 4.5-8.3 10-8.3s10 3.7 10 8.3-4.5 8.5-10 8.5Zm-1-14v2.1c-1.6.3-2.7 1.3-2.7 2.8 0 1.8 1.5 2.4 3.5 2.9 1.4.4 1.7.7 1.7 1.2s-.6.9-1.6.9c-1.1 0-1.8-.5-1.9-1.3h-2c.1 1.7 1.2 2.8 3 3.1v2.1h2v-2.1c1.6-.3 2.6-1.3 2.6-2.8 0-1.8-1.3-2.5-3.2-3-1.5-.4-2-.7-2-1.2s.6-.9 1.5-.9 1.4.4 1.5 1.1h2c-.1-1.4-1-2.4-2.5-2.7V8.5h-2Z"/></svg>
+                    </span>
+                    <div>
+                        <p class="finance-eyebrow">BUILD YOUR FUTURE WEALTH</p>
+                        <h1 id="finance-title">Savings Management</h1>
+                        <p class="finance-subtitle">Set meaningful goals and see your progress grow.</p>
                     </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
+                </div>
+                <a class="finance-primary-button" href="{{ url_for('savings.add') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4h4v2h-4v4h-2v-4H7v-2h4V7h2Z"/></svg>
+                    Add Savings Goal
+                </a>
+            </section>
 
-        <!-- Savings Goals Table -->
-        <div class="table-wrapper">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="finance-flashes" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="finance-flash finance-flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
 
-            <table>
+            <section class="finance-stat-grid savings-stat-grid" aria-label="Savings summary">
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 17h-2v-1.1c-1.7-.3-2.8-1.4-2.9-3.1h2c.1.9.7 1.4 1.8 1.4 1 0 1.6-.4 1.6-1.1s-.5-1-2-1.4c-2-.5-3.1-1.2-3.1-2.9 0-1.4 1-2.5 2.6-2.8V7h2v1.1c1.5.3 2.4 1.3 2.5 2.8h-2c-.1-.8-.6-1.2-1.5-1.2s-1.5.4-1.5 1 .5.9 1.9 1.3c2 .5 3.2 1.3 3.2 3 0 1.5-1 2.6-2.6 2.9V19Z"/></svg>
+                    </span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Total Savings</span>
+                        <strong>¥{{ "{:,.0f}".format(total_savings) }}</strong>
+                        <small class="finance-stat-muted">Across all your savings goals</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 2 14.5 8 21 9l-4.7 4.6 1.1 6.5L12 17l-5.4 3.1 1-6.5L3 9l6.5-1L12 2Zm0 4.4L10.6 9.7l-3.7.6 2.7 2.6-.6 3.7 3-1.7 3.1 1.7-.6-3.7 2.7-2.6-3.8-.6L12 6.4Z"/></svg>
+                    </span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Goals in Progress</span>
+                        <strong>{{ goals_in_progress }}</strong>
+                        <small class="finance-stat-muted">Of {{ goals|length }} total goal{{ "" if goals|length == 1 else "s" }}</small>
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3V2Zm13 8H4v10h16V10ZM4 6v2h16V6H4Zm4 6h3v3H8v-3Zm5 0h3v3h-3v-3Z"/></svg>
+                    </span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">This Month</span>
+                        <strong>{{ "−" if current_month_flow < 0 else "" }}¥{{ "{:,.0f}".format(current_month_flow|abs) }}</strong>
+                        {% if month_change is not none %}
+                            <small class="{{ 'finance-positive' if month_change >= 0 else 'finance-negative' }}">
+                                {{ "+" if month_change >= 0 else "" }}{{ "{:.1f}".format(month_change) }}% net vs last month
+                            </small>
+                        {% else %}
+                            <small class="finance-stat-muted">Net deposits and withdrawals</small>
+                        {% endif %}
+                    </div>
+                </article>
+                <article class="finance-stat-card">
+                    <span class="finance-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="m12 2 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 2Zm0 4.4L10.4 9.7l-3.7.5 2.7 2.6-.6 3.7 3.2-1.7 3.2 1.7-.6-3.7 2.7-2.6-3.7-.5L12 6.4Z"/></svg>
+                    </span>
+                    <div class="finance-stat-copy">
+                        <span class="finance-stat-label">Available for Goals</span>
+                        <strong>¥{{ "{:,.0f}".format(total_savings) }}</strong>
+                        <small class="finance-stat-muted">Current balance across your goals</small>
+                    </div>
+                </article>
+            </section>
 
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Goal Name</th>
-                        <th>Target Amount</th>
-                        <th>Opening Balance</th>
-                        <th>Current Balance</th>
-                        <th>Description</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for goal in goals %}
-
-                    <tr>
-                        <td>{{ goal.id }}</td>
-
-                        <td>
-                            <strong>{{ goal.name }}</strong>
-                        </td>
-
-                        <td>
-                            ¥{{ "{:,.0f}".format(goal.target_amount) }}
-                        </td>
-
-                        <td>
-                            ¥{{ "{:,.0f}".format(goal.opening_balance) }}
-                        </td>
-
-                        <td>
-                            <strong>
-                                ¥{{ "{:,.0f}".format(goal_balances[goal.id]) }}
-                            </strong>
-                        </td>
-
-                        <td>
-                            {{ goal.description or "-" }}
-                        </td>
-
-                        <td class="actions">
-
-                            <a href="{{ url_for('savings.transaction', goal_id=goal.id) }}">
-                                Manage Transactions
-                            </a>
-
-                            |
-
-                            <a href="{{ url_for('savings.history', goal_id=goal.id) }}">
-                                History
-                            </a>
-
-                            |
-
-                            <a href="{{ url_for('savings.edit', goal_id=goal.id) }}">
-                                Edit
-                            </a>
-
-                            |
-
-                            <form
-                                class="delete-form"
-                                method="POST"
-                                action="{{ url_for('savings.delete', goal_id=goal.id) }}"
-                                onsubmit="return confirm('Are you sure you want to delete this savings goal?');"
-                            >
-
-                                <input
-                                    type="hidden"
-                                    name="csrf_token"
-                                    value="{{ csrf_token() }}"
-                                >
-
-                                <button
-                                    type="submit"
-                                    class="delete-button"
-                                >
-                                    Delete
-                                </button>
-
-                            </form>
-
-                        </td>
-                    </tr>
-
+            <section class="savings-main-grid" aria-label="Savings goals and overview">
+                <article class="finance-panel savings-goals-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-panel-kicker">PLAN YOUR NEXT MILESTONE</p>
+                            <h2>Your Savings Goals</h2>
+                        </div>
+                        <a class="savings-panel-link" href="{{ url_for('savings.add') }}">+ New goal</a>
+                    </div>
+                    {% if goal_cards %}
+                        <div class="savings-goal-grid">
+                            {% for item in goal_cards %}
+                                <article class="savings-goal-card">
+                                    <div class="savings-goal-card-top">
+                                        <span class="savings-goal-mark" aria-hidden="true">¥</span>
+                                        <div class="savings-goal-title">
+                                            <h3>{{ item.goal.name }}</h3>
+                                            <p>{{ item.goal.description or "A brighter future starts with a plan." }}</p>
+                                        </div>
+                                        {% if item.complete %}
+                                            <span class="savings-complete-badge">Complete</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="savings-goal-amounts">
+                                        <strong>¥{{ "{:,.0f}".format(item.balance) }}</strong>
+                                        <span>/ ¥{{ "{:,.0f}".format(item.goal.target_amount) }}</span>
+                                    </div>
+                                    <div class="savings-progress-track" role="progressbar"
+                                         aria-label="{{ item.goal.name }} progress"
+                                         aria-valuemin="0" aria-valuemax="100"
+                                         aria-valuenow="{{ item.progress|round|int }}">
+                                        <span style="width: {{ item.progress }}%"></span>
+                                    </div>
+                                    <div class="savings-progress-meta">
+                                        <span>{{ item.progress|round|int }}% saved</span>
+                                        {% if item.goal.target_date %}
+                                            <span>Target {{ item.goal.target_date.strftime('%b %Y') }}</span>
+                                        {% else %}
+                                            <span>Target date not set</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="savings-goal-actions">
+                                        <a href="{{ url_for('savings.history', goal_id=item.goal.id) }}">View history <span aria-hidden="true">→</span></a>
+                                        <a href="{{ url_for('savings.transaction', goal_id=item.goal.id) }}">Add transaction</a>
+                                        <a href="{{ url_for('savings.edit', goal_id=item.goal.id) }}" aria-label="Edit {{ item.goal.name }}">Edit</a>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
                     {% else %}
+                        <div class="finance-chart-empty savings-goals-empty">
+                            <span class="finance-empty-symbol" aria-hidden="true">◎</span>
+                            <p>No savings goals yet.</p>
+                            <span>Create a goal to start tracking your progress.</span>
+                            <a class="finance-primary-button" href="{{ url_for('savings.add') }}">Create your first goal</a>
+                        </div>
+                    {% endif %}
+                </article>
 
-                    <tr>
-                        <td colspan="7" class="empty-message">
-                            No savings goals found.
-                            Click "Add Savings Goal" to create your first goal.
-                        </td>
-                    </tr>
+                <article class="finance-panel finance-source-panel savings-overview-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-panel-kicker">WHERE YOU STAND</p>
+                            <h2>Savings Overview</h2>
+                        </div>
+                    </div>
+                    {% if category_breakdown %}
+                        <div class="finance-source-content">
+                            <div class="finance-donut" style="--finance-donut: {{ category_gradient }};">
+                                <div class="finance-donut-center">
+                                    <strong>¥{{ "{:,.0f}".format(positive_total) }}</strong>
+                                    <span>Total saved</span>
+                                </div>
+                            </div>
+                            <ul class="finance-source-list">
+                                {% for item in category_breakdown %}
+                                    <li>
+                                        <span class="finance-source-name">
+                                            <i style="--source-color: {{ item.color }}"></i>
+                                            <span>{{ item.name }}</span>
+                                        </span>
+                                        <span class="finance-source-percent">{{ "{:.1f}".format(item.percentage) }}%</span>
+                                        <strong>¥{{ "{:,.0f}".format(item.amount) }}</strong>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% else %}
+                        <div class="finance-chart-empty">
+                            <span class="finance-empty-symbol" aria-hidden="true">◌</span>
+                            <p>No savings balances yet.</p>
+                            <span>Add a deposit to see your breakdown.</span>
+                        </div>
+                    {% endif %}
+                </article>
+            </section>
 
-                    {% endfor %}
+            <section class="savings-bottom-grid" aria-label="Savings activity">
+                <article class="finance-panel finance-trend-panel savings-trend-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-panel-kicker">YOUR SAVINGS JOURNEY</p>
+                            <h2>Savings Trend</h2>
+                        </div>
+                        <span class="finance-period-pill">Last 12 months</span>
+                    </div>
+                    <div class="finance-chart-wrap">
+                        <svg class="finance-trend-chart" viewBox="0 0 800 220" role="img" aria-labelledby="savings-chart-title savings-chart-desc">
+                            <title id="savings-chart-title">Savings balance trend</title>
+                            <desc id="savings-chart-desc">Calculated savings balance at the end of each month over the past twelve months.</desc>
+                            <defs>
+                                <linearGradient id="savings-area-fill" x1="0" x2="0" y1="0" y2="1">
+                                    <stop offset="0%" stop-color="#f0bd58" stop-opacity=".38"/>
+                                    <stop offset="100%" stop-color="#f0bd58" stop-opacity=".015"/>
+                                </linearGradient>
+                            </defs>
+                            <line class="finance-chart-gridline" x1="42" y1="18" x2="784" y2="18"/>
+                            <line class="finance-chart-gridline" x1="42" y1="71" x2="784" y2="71"/>
+                            <line class="finance-chart-gridline" x1="42" y1="124" x2="784" y2="124"/>
+                            <line class="finance-chart-gridline" x1="42" y1="178" x2="784" y2="178"/>
+                            <path class="savings-chart-area" d="{{ trend_area }}"/>
+                            <polyline class="finance-chart-line" points="{{ trend_line }}"/>
+                            {% for point in trend %}
+                                <circle class="finance-chart-point" cx="{{ point.x }}" cy="{{ point.y }}" r="3.5">
+                                    <title>{{ point.label }}: ¥{{ "{:,.0f}".format(point.amount) }}</title>
+                                </circle>
+                                <text class="finance-chart-month" x="{{ point.x }}" y="205" text-anchor="middle">{{ point.label }}</text>
+                            {% endfor %}
+                        </svg>
+                    </div>
+                </article>
 
-                </tbody>
+                <article class="finance-panel savings-transactions-panel">
+                    <div class="finance-panel-heading">
+                        <div>
+                            <p class="finance-panel-kicker">LATEST ACTIVITY</p>
+                            <h2>Recent Transactions</h2>
+                        </div>
+                    </div>
+                    {% if recent_transactions %}
+                        <div class="finance-table-scroll savings-transactions-scroll">
+                            <table class="finance-table savings-transactions-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Date</th>
+                                        <th scope="col">Type</th>
+                                        <th scope="col">Goal</th>
+                                        <th scope="col" class="finance-align-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for transaction in recent_transactions %}
+                                        <tr>
+                                            <td class="finance-date-cell">{{ transaction.transaction_date.strftime('%b %d, %Y') }}</td>
+                                            <td>
+                                                <span class="savings-transaction-type {{ 'savings-deposit' if transaction.transaction_type == 'deposit' else 'savings-withdrawal' }}">
+                                                    {{ "↑" if transaction.transaction_type == "deposit" else "↓" }}
+                                                    {{ transaction.transaction_type|title }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <a class="savings-transaction-goal"
+                                                   href="{{ url_for('savings.history', goal_id=transaction.goal_id) }}">
+                                                    {{ transaction.goal.name if transaction.goal else "Savings goal" }}
+                                                </a>
+                                            </td>
+                                            <td class="finance-align-right {{ 'finance-amount-cell' if transaction.transaction_type == 'deposit' else 'finance-expense-amount-cell' }}">
+                                                {{ "+" if transaction.transaction_type == "deposit" else "−" }}¥{{ "{:,.0f}".format(transaction.amount) }}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="finance-history-footer">
+                            <span>Latest {{ recent_transactions|length }} transaction{{ "" if recent_transactions|length == 1 else "s" }}</span>
+                            <span>Open a goal to view its full history</span>
+                        </div>
+                    {% else %}
+                        <div class="finance-chart-empty savings-activity-empty">
+                            <span class="finance-empty-symbol" aria-hidden="true">◌</span>
+                            <p>No transactions yet.</p>
+                            <span>Deposits and withdrawals will appear here.</span>
+                        </div>
+                    {% endif %}
+                </article>
+            </section>
 
-            </table>
-
+            <footer class="savings-motto">
+                <span aria-hidden="true">✦</span>
+                <p>Save today, achieve tomorrow.</p>
+                <a href="{{ url_for('savings.add') }}">Plan a new goal <span aria-hidden="true">→</span></a>
+            </footer>
         </div>
-
-    </div>
-
+    </main>
 </body>
 </html>

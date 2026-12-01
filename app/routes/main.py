@@ -1,10 +1,12 @@
 
-from datetime import date
+import calendar
+from datetime import date, timedelta
 from decimal import Decimal
 
 from flask import render_template
 from flask_login import login_required, current_user
 from sqlalchemy import func
+from sqlalchemy.orm import joinedload
 
 from app.routes import main_bp
 from app.extensions import db
@@ -215,6 +217,171 @@ def dashboard():
         1
     )
 
+    # Build a six-month chart using the same recorded income and expense data.
+    monthly_chart = []
+    for months_ago in reversed(range(6)):
+        month_index = today.year * 12 + today.month - 1 - months_ago
+        chart_year, chart_month_index = divmod(month_index, 12)
+        chart_month = chart_month_index + 1
+        chart_start = date(chart_year, chart_month, 1)
+        if chart_month == 12:
+            chart_end = date(chart_year + 1, 1, 1)
+        else:
+            chart_end = date(chart_year, chart_month + 1, 1)
+        chart_end = min(chart_end, today + timedelta(days=1))
+
+        chart_income = get_total(
+            db.session.query(func.coalesce(func.sum(Income.amount), 0))
+            .filter(
+                Income.user_id == user_id,
+                Income.income_date >= chart_start,
+                Income.income_date < chart_end
+            )
+        )
+        chart_expenses = get_total(
+            db.session.query(func.coalesce(func.sum(Expense.amount), 0))
+            .filter(
+                Expense.user_id == user_id,
+                Expense.expense_date >= chart_start,
+                Expense.expense_date < chart_end
+            )
+        )
+        monthly_chart.append({
+            "label": calendar.month_abbr[chart_month],
+            "income": chart_income,
+            "expenses": chart_expenses,
+        })
+
+    chart_maximum = max(
+        (max(month["income"], month["expenses"]) for month in monthly_chart),
+        default=0
+    ) or 1
+    for month in monthly_chart:
+        month["income_height"] = max(
+            3, float(month["income"] / chart_maximum * 100)
+        ) if month["income"] else 0
+        month["expenses_height"] = max(
+            3, float(month["expenses"] / chart_maximum * 100)
+        ) if month["expenses"] else 0
+
+    savings_goals = SavingsGoal.query.filter_by(
+        user_id=user_id
+    ).order_by(SavingsGoal.id.desc()).limit(3).all()
+    goal_activity = (
+        db.session.query(
+            SavingsTransaction.goal_id,
+            SavingsTransaction.transaction_type,
+            func.coalesce(func.sum(SavingsTransaction.amount), 0)
+        )
+        .filter(
+            SavingsTransaction.user_id == user_id,
+            SavingsTransaction.transaction_date <= today
+        )
+        .group_by(
+            SavingsTransaction.goal_id,
+            SavingsTransaction.transaction_type
+        )
+        .all()
+    )
+    goal_activity_totals = {}
+    for goal_id, transaction_type, amount in goal_activity:
+        goal_activity_totals[(goal_id, transaction_type)] = Decimal(str(amount))
+
+    savings_goal_overview = []
+    for goal in savings_goals:
+        goal_balance = (
+            Decimal(str(goal.opening_balance or 0))
+            + goal_activity_totals.get((goal.id, "deposit"), Decimal("0"))
+            - goal_activity_totals.get((goal.id, "withdrawal"), Decimal("0"))
+        )
+        target = Decimal(str(goal.target_amount or 0))
+        savings_goal_overview.append({
+            "name": goal.name,
+            "balance": f"¥{goal_balance:,.0f}",
+            "progress": min(
+                100, max(0, float(goal_balance / target * 100))
+            ) if target > 0 else 0,
+            "target": f"¥{target:,.0f}",
+        })
+
+    borrowed_loan_count = Loan.query.filter_by(
+        user_id=user_id,
+        direction="borrowed",
+        is_active=True
+    ).count()
+
+    recent_transactions = []
+    recent_incomes = (
+        Income.query.options(joinedload(Income.category))
+        .filter(Income.user_id == user_id, Income.income_date <= today)
+        .order_by(Income.income_date.desc(), Income.created_at.desc(), Income.id.desc())
+        .limit(5)
+        .all()
+    )
+    recent_expenses = (
+        Expense.query.options(joinedload(Expense.category))
+        .filter(Expense.user_id == user_id, Expense.expense_date <= today)
+        .order_by(Expense.expense_date.desc(), Expense.created_at.desc(), Expense.id.desc())
+        .limit(5)
+        .all()
+    )
+    recent_savings = (
+        SavingsTransaction.query.options(joinedload(SavingsTransaction.goal))
+        .filter(
+            SavingsTransaction.user_id == user_id,
+            SavingsTransaction.transaction_date <= today
+        )
+        .order_by(
+            SavingsTransaction.transaction_date.desc(),
+            SavingsTransaction.created_at.desc(),
+            SavingsTransaction.id.desc()
+        )
+        .limit(5)
+        .all()
+    )
+    for item in recent_incomes:
+        recent_transactions.append({
+            "date": item.income_date,
+            "created_at": item.created_at,
+            "id": item.id,
+            "type": "Income",
+            "detail": item.category.name if item.category else item.title,
+            "description": item.title,
+            "amount": f"+¥{item.amount:,.0f}",
+            "amount_class": "positive",
+        })
+    for item in recent_expenses:
+        recent_transactions.append({
+            "date": item.expense_date,
+            "created_at": item.created_at,
+            "id": item.id,
+            "type": "Expense",
+            "detail": item.category.name if item.category else item.title,
+            "description": item.title,
+            "amount": f"-¥{item.amount:,.0f}",
+            "amount_class": "negative",
+        })
+    for item in recent_savings:
+        is_deposit = item.transaction_type == "deposit"
+        recent_transactions.append({
+            "date": item.transaction_date,
+            "created_at": item.created_at,
+            "id": item.id,
+            "type": "Savings",
+            "detail": item.goal.name if item.goal else "Savings",
+            "description": item.note or item.transaction_type.title(),
+            "amount": (
+                f"-¥{item.amount:,.0f}" if is_deposit
+                else f"+¥{item.amount:,.0f}"
+            ),
+            "amount_class": "negative" if is_deposit else "positive",
+        })
+    recent_transactions.sort(
+        key=lambda item: (item["date"], item["created_at"], item["id"]),
+        reverse=True
+    )
+    recent_transactions = recent_transactions[:3]
+
     # ----------------------------------
     # 9. Display dashboard
     # ----------------------------------
@@ -230,5 +397,12 @@ def dashboard():
         monthly_expenses_amount=monthly_expenses,
         monthly_savings_allocation=monthly_savings_allocation,
         savings_allocation_display=f"¥{monthly_savings_allocation:,.0f}",
-        cashflow_scale=cashflow_scale
+        cashflow_scale=cashflow_scale,
+        total_savings=f"¥{all_savings:,.0f}",
+        monthly_chart=monthly_chart,
+        recent_transactions=recent_transactions,
+        savings_goal_overview=savings_goal_overview,
+        savings_goal_count=SavingsGoal.query.filter_by(user_id=user_id).count(),
+        borrowed_loan_count=borrowed_loan_count,
+        today=today,
     )
